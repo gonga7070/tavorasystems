@@ -1,0 +1,22 @@
+{
+  "summary": "Regression test after shadcn/npm cleanup. Backend smoke_flow.py 37/37 PASS. Frontend regressions pass: home shows 'Akron Platform' with 2 cards (Restaurant Menu, Dashboard) and no Owner console card. /admin, /restaurant, /desk correctly redirect when unauthenticated. /admin/login uses password-only (no email/username field), has eye toggle + Go back, wrong password shows 'Incorrect password' toast, correct password opens console. Owner console lists restaurants (000000 Maison Demo), stats, and sidebar nav (Restaurants, Settings, Sign out) all work. Create-restaurant dialog works: created TEST_Cleanup, received Restaurant ID 611962 + password shown in CredentialsDialog. Restaurant detail tabs 'Menu', 'Tables', 'Profile & account' all open. Owner Settings shows 'Sign-in details' with password preloaded to 'Gonzo_Admin' (value matches), eye toggle present, save button present, theme toggle present. Session persists across reload on Settings. Restaurant menu login: ID input enforces maxLength 6 (typing 10 digits yields '123456'). After login the lock dialog shows; menu grid renders categories as selected during creation (TEST_Cleanup had no categories ticked so only 'Other' section shows — expected for this config), Request Waiter button visible, Other requests (Request the bill, Napkins, Cutlery, Condiments, Takeout container, Custom) visible, footer Turn off + Sign out visible. Menu session persists across reload. Dashboard /desk loads after login, shows Orders tabs (Waiting/Pending/Delivered), tables & categories filters, Order history button, sign out, live indicator; session persists across reload. Responsive home at 1920x800, 820x1180, 390x844: no horizontal overflow, layout stacks correctly. Console: only PostHog bot-filter warnings + one 401 (expected: GET /api/auth/admin/me before sign-in). No missing-module / missing-component errors on any visited page. TEST_Cleanup restaurant deleted via API after testing; owner password untouched.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/smoke_flow.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Owner Settings pre-fills the password input with the plaintext current password (GET /api/admin/credentials returns it). Document whether this is intended; from a security standpoint, exposing the raw admin password in a GET response/UI field is unusual (though spec explicitly calls for show/hide eye on the current password).",
+    "DELETE restaurant uses POST /admin/restaurants/{rid}/delete (not HTTP DELETE). Works, but consider using true DELETE verb for consistency with /admin/items/{iid}, /admin/categories/{cid}, /admin/tables/{tid}."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "Owner: Gonzo_Admin (unchanged). Sample restaurant 000000 (not modified). Created+deleted TEST_Cleanup (611962/t3wu3f9bt6).",
+  "seed_data_creation": "Created TEST_Cleanup restaurant via owner console; deleted via POST /api/admin/restaurants/{id}/delete after testing.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend smoke test: BASE=<REACT_APP_BACKEND_URL>/api OWNER_PASS=Gonzo_Admin python /app/backend/tests/smoke_flow.py — all 37 checks pass. Owner login is password-only (no email), testid 'admin-login-password-input' and 'admin-login-submit-button'. Restaurant login testids: 'restaurant-login-id-input' (maxlength 6), 'restaurant-login-password-input', 'restaurant-login-submit-button'. Owner settings testids: 'owner-password-input', 'owner-password-toggle', 'owner-signin-save-button', 'admin-nav-settings'. 'menu-off-label' testid may live inside the Turn-off confirmation dialog, not on the footer button (footer shows 'Turn off' text). Restaurant deletion endpoint is POST /api/admin/restaurants/{rid}/delete with body {restaurant_code}, not HTTP DELETE."
+}
