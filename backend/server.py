@@ -3,7 +3,6 @@ import uuid
 import secrets
 import logging
 import asyncio
-import random
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Literal
@@ -312,7 +311,7 @@ class StatusIn(BaseModel):
 
 # ---------- Auth routes ----------
 @api.post("/auth/admin/login")
-async def admin_login(body: AdminLogin, request: Request):
+async def admin_login(body: AdminLogin):
     username = body.username.strip()
     admin = await db.admins.find_one({"username_key": username.lower()})
     if not admin or not verify_pw(body.password, admin["password_hash"]):
@@ -333,7 +332,7 @@ async def admin_open():
 
 
 @api.post("/auth/restaurant/login")
-async def restaurant_login(body: RestaurantLogin, request: Request):
+async def restaurant_login(body: RestaurantLogin):
     code = body.restaurant_code.strip().upper()
     r = await db.restaurants.find_one({"code": code})
     if not r or not verify_pw(body.password, r["password_hash"]):
@@ -755,7 +754,7 @@ class VerifyCodeIn(BaseModel):
 
 
 @api.post("/staff/verify-code")
-async def verify_code(body: VerifyCodeIn, request: Request, p=Depends(require_staff)):
+async def verify_code(body: VerifyCodeIn, p=Depends(require_staff)):
     r = await db.restaurants.find_one({"id": p["restaurant_id"]}, {"code": 1})
     if body.restaurant_code.strip() != r["code"]:
         raise HTTPException(400, "Incorrect Restaurant ID")
@@ -911,80 +910,6 @@ async def seed_admin():
         await db.admins.update_one({"id": admin["id"]}, {"$set": creds})
 
 
-async def seed_demo_history():
-    demo = await db.restaurants.find_one({"code": "100001"}, {"id": 1})
-    if not demo or await db.requests.find_one({"restaurant_id": demo["id"], "demo_history": True}):
-        return
-    rid = demo["id"]
-    tables = await db.tables.find({"restaurant_id": rid}, NO_ID).to_list(100)
-    cats = {c["id"]: c["kind"] async for c in db.categories.find({"restaurant_id": rid})}
-    items = await db.menu_items.find({"restaurant_id": rid}, NO_ID).to_list(200)
-    if not tables or not items:
-        return
-    rng = random.Random(42)
-    docs = []
-    for n in range(70):
-        created = now() - timedelta(days=rng.uniform(0.5, 30), hours=rng.randint(0, 5))
-        table = rng.choice(tables)
-        if rng.random() < 0.8:
-            picks = rng.sample(items, k=min(len(items), rng.randint(1, 4)))
-            lines = [{"item_id": m["id"], "name": m["name"], "price": m["price"], "quantity": rng.randint(1, 3),
-                      "kind": cats.get(m["category_id"], "food")} for m in picks]
-            rtype, title = "order", ", ".join(f"{li['quantity']}× {li['name']}" for li in lines)
-            category = "food" if any(li["kind"] in ("food", "kids") for li in lines) else "drinks"
-        else:
-            rtype = rng.choice(["bill", "napkins", "waiter", "cutlery"])
-            lines, title, category = [], REQUEST_LABELS[rtype], rtype
-        status = "cancelled" if rng.random() < 0.08 else "completed"
-        done = iso(created + timedelta(minutes=rng.randint(4, 25)))
-        docs.append({"id": new_id(), "restaurant_id": rid, "table_id": table["id"], "table_number": table["number"],
-                     "waiter_name": rng.choice(["Ana", "Marco", ""]), "source": "staff", "type": rtype,
-                     "category": category, "title": title, "items": lines, "details": "", "note": "",
-                     "status": status, "created_at": iso(created), "updated_at": done,
-                     "history": [{"status": "pending", "at": iso(created)}, {"status": status, "at": done}],
-                     "demo_history": True, "expires_at": created + timedelta(days=HISTORY_KEEP_DAYS)})
-    await db.requests.insert_many(docs)
-
-
-async def seed_demo():
-    if await db.meta.find_one({"_id": "demo_seed"}) or await db.restaurants.count_documents({}) > 0:
-        return
-    rid = new_id()
-    await db.restaurants.insert_one({
-        "id": rid, "code": "100001", "name": "Maison Demo (sample)", "tagline": "Seasonal kitchen & bar",
-        "address": "[Sample address]", "phone": "", "contact_email": "", "currency": "EUR",
-        "brand_color": "#B4532A", "logo_url": "", "status": "active",
-        "password_hash": hash_pw(os.environ["DEMO_RESTAURANT_PASSWORD"]), "password_version": 1,
-        "created_at": iso(), "updated_at": iso()})
-    cats = [("Starters", "food"), ("Mains", "food"), ("Desserts", "food"), ("Kids", "kids"), ("Cocktails", "drink"), ("Soft drinks", "drink")]
-    cat_ids = {}
-    for i, (name, kind) in enumerate(cats):
-        cat_ids[name] = new_id()
-        await db.categories.insert_one({"id": cat_ids[name], "restaurant_id": rid, "name": name, "kind": kind,
-                                        "sort_order": i, "created_at": iso()})
-    items = [
-        ("Starters", "Garden plate", "Charred greens, hazelnut, black garlic", 12.5, "/seed/starter.jpg"),
-        ("Starters", "Market crudo", "Daily catch, citrus, herb oil", 14.0, "/seed/dish1.jpg"),
-        ("Mains", "Sea bass", "Crisp skin, fennel, beurre blanc", 26.0, "/seed/fish.jpg"),
-        ("Mains", "Aged sirloin", "Pommes purée, jus, glazed carrot", 32.0, "/seed/steak.jpg"),
-        ("Mains", "House burger", "Brioche, aged cheddar, fries", 18.5, "/seed/burger.jpg"),
-        ("Desserts", "Hazelnut choux", "Praline cream, sea salt", 9.0, "/seed/pastry.jpg"),
-        ("Kids", "Mini cheeseburger", "With fries and ketchup", 9.5, ""),
-        ("Kids", "Buttered pasta", "Penne, butter, parmesan", 8.0, ""),
-        ("Cocktails", "Smoked Negroni", "Gin, vermouth, bitter, orange", 13.0, "/seed/negroni.jpg"),
-        ("Cocktails", "Dry Martini", "Gin, dry vermouth, olive", 12.0, "/seed/martini.jpg"),
-        ("Cocktails", "Strawberry spritz", "Aperitivo, strawberry, soda", 11.0, "/seed/pink.jpg"),
-        ("Soft drinks", "House iced tea", "Black tea, peach, mint", 5.0, "/seed/spritz.jpg"),
-    ]
-    for i, (cat, name, desc, price, img) in enumerate(items):
-        await db.menu_items.insert_one({"id": new_id(), "restaurant_id": rid, "category_id": cat_ids[cat], "name": name,
-                                        "description": desc, "price": price, "image_url": img, "available": True,
-                                        "sort_order": i, "created_at": iso()})
-    for n in range(1, 9):
-        await db.tables.insert_one({"id": new_id(), "restaurant_id": rid, "number": str(n), "created_at": iso()})
-    await db.meta.insert_one({"_id": "demo_seed", "at": iso()})
-
-
 async def run_startup():
     await purge_expired()
     await seed_admin()
@@ -1006,7 +931,7 @@ async def startup():
 
 @app.middleware("http")
 async def startup_guard(request: Request, call_next):
-    if getattr(app.state, "startup_error", None):
+    if getattr(app.state, "startup_error", "not started"):
         try:
             await run_startup()
             app.state.startup_error = None
