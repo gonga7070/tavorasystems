@@ -306,6 +306,7 @@ async def admin_login(body: AdminLogin, request: Request):
     username = body.username.strip()
     admin = await db.admins.find_one({"username_key": username.lower()})
     if not admin or not verify_pw(body.password, admin["password_hash"]):
+        logger.warning("Owner sign-in refused for username %r (password length %d)", username, len(body.password))
         raise HTTPException(401, "Incorrect username or password")
     return {"token": make_token({"sub": admin["id"], "role": "admin"}, 7),
             "admin": {"id": admin["id"], "username": admin["username"], "name": admin.get("name", "Owner")}}
@@ -316,6 +317,7 @@ async def restaurant_login(body: RestaurantLogin, request: Request):
     code = body.restaurant_code.strip().upper()
     r = await db.restaurants.find_one({"code": code})
     if not r or not verify_pw(body.password, r["password_hash"]):
+        logger.warning("Restaurant sign-in refused for ID %r (exists: %s, password length %d)", code, bool(r), len(body.password))
         raise HTTPException(401, "Incorrect restaurant ID or password")
     if r["status"] != "active":
         raise HTTPException(403, f"This restaurant account is {r['status']}. Contact your platform provider.")
