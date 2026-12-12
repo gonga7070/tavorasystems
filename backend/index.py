@@ -4,7 +4,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-REQUIRED = ["DATABASE_URL", "JWT_SECRET", "PASSWORD_ENC_KEY", "ADMIN_USERNAME", "ADMIN_PASSWORD"]
+REQUIRED = ["DATABASE_URL", "JWT_SECRET", "PASSWORD_ENC_KEY", "ADMIN_PASSWORD"]
 
 
 def load_app() -> FastAPI:

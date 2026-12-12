@@ -52,7 +52,7 @@ export default function AdminLayout() {
         </NavLink>
         <div className="mt-auto border-t border-[var(--line)] pt-4">
           <div className="text-xs text-[var(--muted)]">Signed in as</div>
-          <div className="text-sm truncate" data-testid="admin-email">{admin.username}</div>
+          <div className="text-sm truncate" data-testid="admin-email">{admin.name}</div>
           <button onClick={logout} data-testid="admin-logout-button" className="mt-3 flex items-center gap-2 text-sm hover:text-[var(--accent)] transition-colors">
             <LogOut className="h-4 w-4" /> Sign out
           </button>

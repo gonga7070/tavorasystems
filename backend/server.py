@@ -235,7 +235,6 @@ async def require_staff(p=Depends(get_principal)):
 
 # ---------- Models ----------
 class AdminLogin(BaseModel):
-    username: str
     password: str
 
 
@@ -312,13 +311,12 @@ class StatusIn(BaseModel):
 # ---------- Auth routes ----------
 @api.post("/auth/admin/login")
 async def admin_login(body: AdminLogin):
-    username = body.username.strip()
-    admin = await db.admins.find_one({"username_key": username.lower()})
+    admin = await db.admins.find_one({})
     if not admin or not verify_pw(body.password, admin["password_hash"]):
-        logger.warning("Owner sign-in refused for username %r (password length %d)", username, len(body.password))
-        raise HTTPException(401, "Incorrect username or password")
+        logger.warning("Owner sign-in refused (password length %d)", len(body.password))
+        raise HTTPException(401, "Incorrect password")
     return {"token": make_token({"sub": admin["id"], "role": "admin"}, 7),
-            "admin": {"id": admin["id"], "username": admin["username"], "name": admin.get("name", "Owner")}}
+            "admin": {"id": admin["id"], "name": admin.get("name", "Owner")}}
 
 
 @api.post("/auth/restaurant/login")
@@ -399,7 +397,6 @@ class AdminMeIn(BaseModel):
 
 
 class AdminCredentialsIn(BaseModel):
-    username: str = Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9_.-]+$")
     password: str = Field(min_length=8, max_length=128)
 
 
@@ -412,15 +409,14 @@ async def update_admin_me(body: AdminMeIn, p=Depends(require_admin)):
 @api.get("/admin/credentials")
 async def get_admin_credentials(p=Depends(require_admin)):
     admin = await db.admins.find_one({"id": p["admin"]["id"]})
-    return {"username": admin["username"], "password": dec_pw(admin.get("password_enc"))}
+    return {"password": dec_pw(admin.get("password_enc"))}
 
 
 @api.put("/admin/credentials")
 async def update_admin_credentials(body: AdminCredentialsIn, p=Depends(require_admin)):
     await db.admins.update_one({"id": p["admin"]["id"]}, {"$set": {
-        "username": body.username, "username_key": body.username.lower(),
         "password_hash": hash_pw(body.password), "password_enc": enc_pw(body.password)}})
-    return {"username": body.username, "password": body.password}
+    return {"password": body.password}
 
 
 @api.get("/admin/stats")
@@ -890,14 +886,11 @@ async def ws_endpoint(ws: WebSocket, token: str = ""):
 
 # ---------- Startup / seed ----------
 async def seed_admin():
-    username, password = os.environ["ADMIN_USERNAME"].strip(), os.environ["ADMIN_PASSWORD"]
-    creds = {"username": username, "username_key": username.lower(),
-             "password_hash": hash_pw(password), "password_enc": enc_pw(password)}
-    admin = await db.admins.find_one({})
-    if not admin:
-        await db.admins.insert_one({"id": new_id(), "name": "Platform Owner", "created_at": iso(), **creds})
-    elif not admin.get("username_key"):
-        await db.admins.update_one({"id": admin["id"]}, {"$set": creds})
+    if await db.admins.find_one({}):
+        return
+    password = os.environ["ADMIN_PASSWORD"]
+    await db.admins.insert_one({"id": new_id(), "name": "Platform Owner", "created_at": iso(),
+                                "password_hash": hash_pw(password), "password_enc": enc_pw(password)})
 
 
 async def run_startup():

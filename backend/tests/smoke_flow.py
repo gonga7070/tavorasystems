@@ -1,4 +1,4 @@
-"""End-to-end smoke test against a running backend. Usage: BASE=http://host/api OWNER_USER=.. OWNER_PASS=.. python tests/smoke_flow.py"""
+"""End-to-end smoke test against a running backend. Usage: BASE=http://host/api OWNER_PASS=.. python tests/smoke_flow.py"""
 import os
 import requests
 
@@ -17,9 +17,9 @@ def call(method, path, token=None, **kw):
     return requests.request(method, B + path, headers=h, timeout=60, **kw)
 
 
-r = call("post", "/auth/admin/login", json={"username": os.environ["OWNER_USER"], "password": "definitely-wrong"})
+r = call("post", "/auth/admin/login", json={"password": "definitely-wrong"})
 check("owner wrong password refused", r.status_code == 401, r.text)
-r = call("post", "/auth/admin/login", json={"username": os.environ["OWNER_USER"], "password": os.environ["OWNER_PASS"]})
+r = call("post", "/auth/admin/login", json={"password": os.environ["OWNER_PASS"]})
 check("owner login", r.status_code == 200, r.text)
 A = r.json()["token"]
 check("owner me", call("get", "/auth/me", A).json().get("role") == "admin")

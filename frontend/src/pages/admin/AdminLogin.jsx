@@ -10,7 +10,6 @@ import { publicApi, setToken, errMsg } from "@/lib/api";
 
 export default function AdminLogin() {
   const nav = useNavigate();
-  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
@@ -19,7 +18,7 @@ export default function AdminLogin() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { data } = await publicApi.post("/auth/admin/login", { username, password });
+      const { data } = await publicApi.post("/auth/admin/login", { password });
       setToken("admin", data.token);
       nav("/admin");
     } catch (err) {
@@ -32,10 +31,6 @@ export default function AdminLogin() {
   return (
     <LoginShell eyebrow="Owner console" title="Welcome back" subtitle="Sign in to manage every restaurant on your platform.">
       <form onSubmit={submit} className="space-y-5" data-testid="admin-login-form">
-        <div className="space-y-2">
-          <Label htmlFor="username">Username</Label>
-          <Input id="username" autoComplete="username" autoCapitalize="none" required value={username} onChange={(e) => setUsername(e.target.value)} className="h-12 bg-white" data-testid="admin-login-username-input" />
-        </div>
         <div className="space-y-2">
           <Label htmlFor="pw">Password</Label>
           <div className="relative">

@@ -20,7 +20,6 @@ def upgrade():
         op.execute(f"CREATE UNIQUE INDEX ux_{name}_id ON \"{name}\" ((doc->>'id'))")
         op.execute(f'ALTER TABLE "{name}" ENABLE ROW LEVEL SECURITY')
     op.execute("CREATE UNIQUE INDEX ux_restaurants_code ON restaurants ((doc->>'code'))")
-    op.execute("CREATE UNIQUE INDEX ux_admins_username ON admins ((doc->>'username_key'))")
     op.execute("ALTER TABLE alembic_version ENABLE ROW LEVEL SECURITY")
     op.execute("CREATE INDEX ix_requests_expires ON requests ((doc->>'expires_at'))")
 
