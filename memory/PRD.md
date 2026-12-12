@@ -84,3 +84,4 @@ Build a fully functional multi-restaurant restaurant service-request SaaS platfo
 - 2026-12-13 (temporary): `OWNER_OPEN_ACCESS="true"` → POST /api/auth/admin/open gives an owner token with no password; /admin/login calls it on load and goes straight in. Remove the flag to require sign-in again. Must be off before real use.
 - App display name is now "Akron Platform" (Landing h1, AdminLayout, index.html title).
 - 2026-12-13 review: removed dead demo-seed functions and unused params; startup guard now also runs startup if the platform skipped it. smoke_flow.py passes on preview (Mongo) and local Postgres. Temp Vercel deploy with the Supabase deps builds, boots and returns the readable 503 for an unreachable DB.
+- 2026-12-13: owner open access removed completely (endpoint, flag and auto-enter on /admin/login deleted). Owner console requires username + password again.
