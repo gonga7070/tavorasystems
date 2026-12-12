@@ -72,3 +72,11 @@ Build a fully functional multi-restaurant restaurant service-request SaaS platfo
 - Verified: temp Vercel deploy builds, function boots, returns the readable 503 for an unreachable DB. Prod-like run (Python 3.12, pyproject deps only, index:app, copy of DB): owner login, restaurant login, dashboard endpoints, WebSocket, 401 on wrong passwords, 403 for restaurant token on owner APIs all pass.
 - NOT done: user's Vercel project still needs env vars + an Atlas DB; existing accounts live only in the preview Mongo and must be copied to Atlas (offer: collect Atlas URL via secrets card, copy collections).
 - When testing vercel CLI locally: move backend/.env away first (prebuilt bundle would include it) and delete backend/.vercel, .python-version, uv.lock afterwards.
+
+## 2026-12-13 — Database switched from MongoDB to Supabase Postgres (user request, start empty)
+- backend/database.py (lazy SQLAlchemy async engine, asyncpg, statement_cache_size=0 for the transaction pooler), backend/models.py (one table per collection: pk bigserial + doc JSONB), backend/pgdb.py (Mongo-style `db.<collection>.find/find_one/insert/update/delete` on top of JSONB so server.py logic is unchanged), Alembic migration backend/alembic/versions/0001_initial.py (tables, unique indexes on id/code/username_key, RLS enabled on every table so Supabase's public API cannot read them).
+- server.py: motor removed; demo restaurant seeding no longer runs (start empty: only the owner account is seeded from ADMIN_USERNAME/ADMIN_PASSWORD); expired orders purged at startup (replaces Mongo TTL).
+- Vercel settings now: DATABASE_URL, JWT_SECRET, PASSWORD_ENC_KEY, ADMIN_USERNAME, ADMIN_PASSWORD (MONGO_URL/DB_NAME/DEMO_RESTAURANT_PASSWORD no longer needed). pyproject.toml deps updated.
+- Verified with backend/tests/smoke_flow.py (37 checks) against a local Postgres 15. Run: BASE=<url>/api OWNER_USER=.. OWNER_PASS=.. python tests/smoke_flow.py
+- To set up a new Supabase DB: cd backend && alembic upgrade head (needs DATABASE_URL = transaction pooler string, port 6543).
+- Old Mongo tests under backend/tests and /app/tests are stale.

@@ -4,15 +4,13 @@ import logging
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-REQUIRED = ["MONGO_URL", "DB_NAME", "JWT_SECRET", "PASSWORD_ENC_KEY", "ADMIN_USERNAME", "ADMIN_PASSWORD", "DEMO_RESTAURANT_PASSWORD"]
+REQUIRED = ["DATABASE_URL", "JWT_SECRET", "PASSWORD_ENC_KEY", "ADMIN_USERNAME", "ADMIN_PASSWORD"]
 
 
 def load_app() -> FastAPI:
     missing = [k for k in REQUIRED if not os.environ.get(k)]
     if missing:
         problem = "Backend is missing settings: " + ", ".join(missing)
-    elif "localhost" in os.environ["MONGO_URL"] or "127.0.0.1" in os.environ["MONGO_URL"]:
-        problem = "MONGO_URL points to localhost. Use a MongoDB Atlas connection string."
     else:
         try:
             from server import app as real_app

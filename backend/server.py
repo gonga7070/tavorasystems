@@ -13,20 +13,18 @@ import jwt
 import requests
 from dotenv import load_dotenv
 from diagnose import explain
+from pgdb import db, close_db, purge_expired
 from fastapi import (FastAPI, APIRouter, HTTPException, Depends, UploadFile, File,
                      WebSocket, WebSocketDisconnect, Response, Request)
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.responses import JSONResponse
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
 from cryptography.fernet import Fernet, InvalidToken
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
-client = AsyncIOMotorClient(os.environ["MONGO_URL"], serverSelectionTimeoutMS=8000)
-db = client[os.environ["DB_NAME"]]
 JWT_SECRET = os.environ["JWT_SECRET"]
 APP_NAME = os.environ.get("APP_NAME", "tableside")
 STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
@@ -379,8 +377,10 @@ async def get_restaurant_or_404(rid: str) -> dict:
 
 
 async def counts_by_restaurant(coll, match=None):
-    pipeline = ([{"$match": match}] if match else []) + [{"$group": {"_id": "$restaurant_id", "n": {"$sum": 1}}}]
-    return {d["_id"]: d["n"] async for d in db[coll].aggregate(pipeline)}
+    counts = {}
+    async for d in db[coll].find(match or {}, {"restaurant_id": 1}):
+        counts[d.get("restaurant_id")] = counts.get(d.get("restaurant_id"), 0) + 1
+    return counts
 
 
 class AdminMeIn(BaseModel):
@@ -964,25 +964,8 @@ async def seed_demo():
 
 
 async def run_startup():
-    await db.restaurants.create_index("code", unique=True)
-    await db.restaurants.create_index("id", unique=True)
-    for coll in ("categories", "menu_items", "tables"):
-        await db[coll].create_index("id", unique=True)
-        await db[coll].create_index("restaurant_id")
-    await db.requests.create_index([("restaurant_id", 1), ("status", 1), ("created_at", 1)])
-    await db.requests.create_index([("restaurant_id", 1), ("table_id", 1), ("created_at", -1)])
-    await db.requests.create_index("expires_at", expireAfterSeconds=0)
-    async for old in db.requests.find({"expires_at": {"$exists": False}}, {"created_at": 1}):
-        created = datetime.fromisoformat(old["created_at"])
-        await db.requests.update_one({"_id": old["_id"]}, {"$set": {"expires_at": created + timedelta(days=HISTORY_KEEP_DAYS)}})
-    await db.categories.update_many({"kind": "food", "name": {"$regex": "^kids( menu)?$", "$options": "i"}}, {"$set": {"kind": "kids"}})
-    await db.files.create_index("storage_path")
+    await purge_expired()
     await seed_admin()
-    await seed_demo()
-    await seed_demo_history()
-    demo = await db.restaurants.find_one({"code": "100001", "password_enc": {"$exists": False}})
-    if demo and verify_pw(os.environ["DEMO_RESTAURANT_PASSWORD"], demo["password_hash"]):
-        await db.restaurants.update_one({"id": demo["id"]}, {"$set": {"password_enc": enc_pw(os.environ["DEMO_RESTAURANT_PASSWORD"])}})
     try:
         await asyncio.to_thread(init_storage)
     except Exception as e:
@@ -1018,4 +1001,4 @@ app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.envi
 
 @app.on_event("shutdown")
 async def shutdown():
-    client.close()
+    await close_db()
