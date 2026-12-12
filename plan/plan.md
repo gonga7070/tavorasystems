@@ -1,90 +1,68 @@
-# Getting the app working on Vercel
+# Akron Platform: make Vercel production work like the preview, on Supabase
 
-The restaurant table-service app (Restaurant Menu, Dashboard and hidden Owner console) already runs in the Emergent preview.
-This plan makes the same app work at https://akrondigital.vercel.app, where every sign-in currently fails.
+Akron Platform is a table-service app for restaurants: an Owner console, a Restaurant Menu for tables, and a staff Dashboard.
+This plan gets the Vercel site signing in and working the same as the Emergent preview, with Supabase as the one database behind both.
 
 ## Who it's for
 
-- The owner, who is the only person who can open the Owner console.
-- Restaurant staff, who sign in to the Restaurant Menu and the Dashboard with a Restaurant ID and password.
+The platform owner (the single `Gonzo_Admin` account), and the restaurant staff who sign in to the Restaurant Menu and Dashboard with a Restaurant ID and password.
 
-## Why it does not work today
+## Findings: why Vercel fails while the preview works
 
-The Vercel site's screens load, but its backend has no database and none of its seven required settings. It answers every sign-in with "Backend is missing settings: MONGO_URL, DB_NAME, JWT_SECRET, PASSWORD_ENC_KEY, ADMIN_USERNAME, ADMIN_PASSWORD, DEMO_RESTAURANT_PASSWORD".
-
-These settings live inside the owner's Vercel account and a database account that only the owner can create. They cannot be added from Emergent. No code change can remove this step.
+1. **There is no live Vercel site right now.** `akrondigital.vercel.app` answers "deployment not found". Nothing can sign in there until a new deployment exists.
+2. **When the site was last live, its backend had no settings.** Every sign-in was answered with "Backend is missing settings…". Settings are never included in Save to GitHub; they have to be entered in Vercel.
+3. **Supabase is not connected anywhere yet.** The connection string saved so far still contains a placeholder where the database password belongs, so Supabase refuses it. The project itself was found and its correct address is known.
+4. **The preview is on a different database.** It was put back on its old built-in database so it stays usable. That database cannot be reached from Vercel, so the two environments have never shared accounts.
+5. **The owner account does not exist in Supabase yet.** It is created automatically from the owner username and password settings the first time the backend connects to an empty database.
+6. **Ruled out as causes:** the sign-in system itself (it is the app's own username/ID and password, no Google), cookies and sessions (sign-in uses a token kept in the browser, which behaves the same on any domain), CORS (on Vercel the pages and the backend share one address), and hardcoded preview addresses (the production build calls its own domain).
 
 ## Core features and experience
 
-**What the owner does (about 15 minutes, no coding)**
+Nothing in the app's design, screens or features changes. The existing sign-in system is kept as it is.
 
-1. Create a free MongoDB Atlas database:
-   - Sign up at mongodb.com/atlas and create a free cluster.
-   - Database Access: add a database user with a password.
-   - Network Access: add `0.0.0.0/0` (allow from anywhere), otherwise Vercel cannot connect.
-   - Connect → Drivers: copy the connection string and put the database user's password in place of `<password>`.
-2. In Vercel, open the `akrondigital` project → Settings → Environment Variables, and add these seven settings with "Production" ticked:
-
-   | Setting | Value |
-   |---|---|
-   | `MONGO_URL` | the Atlas connection string from step 1 |
-   | `DB_NAME` | `tableside` |
-   | `JWT_SECRET` | a long random value, supplied in chat during the build |
-   | `PASSWORD_ENC_KEY` | a key supplied in chat during the build |
-   | `ADMIN_USERNAME` | `Gonzo_Admin` |
-   | `ADMIN_PASSWORD` | the owner's own Owner console password |
-   | `DEMO_RESTAURANT_PASSWORD` | any password of 10 or more characters, used by the sample restaurant |
-
-3. Use Save to GitHub, then in Vercel go to Deployments → the latest one → Redeploy. Settings only take effect after a redeploy.
-
-**What gets built**
-
-- The Dashboard and the Restaurant Menu check for new orders, waiter requests and status changes every few seconds, instead of relying on a permanent live connection. This is the one code change, chosen so that updates work on Vercel for certain.
-- Everything else stays as it is: design, sign-in rules, features and the preview.
-
-**What the Vercel site will be like once it runs**
-
-- The first page is the existing home page with two choices: Restaurant Menu and Dashboard.
-- The Owner console is not shown on the home page. It is reached by adding `/admin/login` to the address, and opens only with the single owner username and password.
-- The Vercel site has its own new database. It starts with the owner account and one sample restaurant (ID `000000`, using the `DEMO_RESTAURANT_PASSWORD` value). Nothing from the preview is copied over.
-- Visiting the home page signs everyone out, as it does in the preview.
+- **One shared database.** Preview and Vercel both use the Supabase project, so an account or restaurant created in one appears in the other.
+- **Owner sign-in.** `Gonzo_Admin` with the existing owner password opens the Owner console on both. Only that account can use owner functions; restaurant sign-ins are refused there.
+- **Restaurant Menu and Dashboard sign-in.** Restaurant ID plus password, as today.
+- **Empty start.** Supabase begins with the owner account only. Restaurants, menus and tables are created again in the Owner console. The preview's old data is left untouched and unused.
+- **Owner sign-in required again.** The temporary "skip sign-in" on the owner console is switched off as part of this, since the database will hold production data.
+- **Clear failure messages.** If a setting is missing or wrong on Vercel, the sign-in screen names it instead of failing silently.
 
 ## User flow
 
-1. The owner creates the Atlas database and copies its connection string.
-2. The owner pastes the seven settings into Vercel.
-3. The polling change is made and checked in the preview.
-4. The owner uses Save to GitHub and redeploys in Vercel.
-5. The live site is tested from Emergent: Owner console sign-in, sample restaurant sign-in on the Restaurant Menu, sign-in on the Dashboard, and a wrong password being refused.
-6. If the sign-in screen shows a new message, it names the exact setting or database problem, and that one item is corrected.
-7. The owner signs in at `/admin/login`, creates real restaurants, and hands each its Restaurant ID and password.
+1. The owner enters the Supabase database password in a secure card (not in chat).
+2. The Supabase database is prepared and the owner account is created in it.
+3. The preview is switched to Supabase and checked end to end: owner sign-in, creating a restaurant, restaurant sign-in, an order through the Dashboard.
+4. The owner uses Save to GitHub, then creates or redeploys the Vercel project.
+5. The owner pastes one block of five settings into Vercel and redeploys. The block is supplied ready to paste; the only blank is the database password.
+6. The owner sends the Vercel address; the live site is tested with the same checks as the preview.
 
 ## UI/UX feel
 
-No visual changes. The only difference staff may notice is that a new order appears on the Dashboard within a few seconds rather than instantly.
+Unchanged. No screen is redesigned, added or removed.
 
 ## Implementation phases
 
-**Phase 1 — MVP (built now)**
-- Dashboard and Restaurant Menu refresh every few seconds.
-- Two fresh secret values generated and given to the owner in chat for the Vercel settings.
-- After the owner's redeploy, all three sign-ins tested on the live Vercel address and any named problem fixed.
+**Phase 1 (built now): production working on Supabase**
+- Collect the database password securely and connect to the Supabase project.
+- Prepare the Supabase database and create the owner account in it.
+- Move the preview onto Supabase and switch owner sign-in back on.
+- Verify all three sign-ins and the main flows on the preview against Supabase.
+- Hand over the exact five Vercel settings and deployment steps, then test the live Vercel address once it exists.
 
-**Phase 2 — later**
-- Copy the preview's sample restaurant, menu, tables and order history into the Vercel database, if wanted.
-- Confirm restaurant and dish image uploads work on Vercel; they depend on an extra `EMERGENT_LLM_KEY` setting.
+**Phase 2 (later): live updates on Vercel**
+- The Dashboard receives new orders over a live connection that may not hold on Vercel. If orders do not appear on their own there, switch to refreshing every few seconds.
 
-**Phase 3 — later**
-- Bring back a limit on repeated wrong-password attempts before real restaurants use the site.
-- Connect a custom domain.
+**Phase 3 (later): hardening**
+- Bring back a limit on repeated wrong passwords (removed earlier on request).
+- Confirm dish and restaurant image uploads work from Vercel.
 
 ## Assumptions
 
-- The answer "the default page where you choose either menu or dashboard" was taken to mean: the Vercel site opens on the current home page and starts with a fresh database, with no preview data copied.
-- The refresh interval is about 5 seconds.
-- The polling change applies to the preview as well, so both sites behave the same.
-- The owner username on Vercel is `Gonzo_Admin`, and the owner types their own password into Vercel; it is not written in this plan or in the code.
-- The two secret values are newly generated for Vercel and differ from the preview's.
-- Image uploads are not part of phase 1 and may not work on Vercel until phase 2.
-- The free Atlas tier is enough for now.
-- The app stays on Vercel rather than being published through Emergent.
+- The database password typed into chat is not used from there. It is collected again through the secure card. Because it was posted in chat, resetting it in Supabase first is recommended.
+- The Vercel site is treated as gone; a fresh deployment under the same or a new address is expected. The live test waits for the owner to send the address.
+- Vercel settings can only be entered by the owner; there is no access to the Vercel account from here.
+- The owner username stays `Gonzo_Admin` with the existing owner password.
+- New security keys are used for the shared database, so anyone signed in on the preview signs in once more after the switch.
+- The preview's old data is not copied and not deleted.
+- The sample restaurant is not created in Supabase.
+- Supabase tables are closed to Supabase's public access; only the app's backend reads them.
