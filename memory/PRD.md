@@ -80,3 +80,6 @@ Build a fully functional multi-restaurant restaurant service-request SaaS platfo
 - Verified with backend/tests/smoke_flow.py (37 checks) against a local Postgres 15. Run: BASE=<url>/api OWNER_USER=.. OWNER_PASS=.. python tests/smoke_flow.py
 - To set up a new Supabase DB: cd backend && alembic upgrade head (needs DATABASE_URL = transaction pooler string, port 6543).
 - Old Mongo tests under backend/tests and /app/tests are stale.
+- 2026-12-13 (temporary): preview put back on MongoDB via `DB_BACKEND="mongo"` in backend/.env because the saved DATABASE_URL still has the [YOUR-DATABASE-PASSWORD] placeholder (pooler host aws-1-us-west-2, project ref svumzjmhrroofstbyxau; SUPABASE_POOLER_HOST lets a direct db.<ref>.supabase.co URL work). To go live on Supabase: get valid DATABASE_URL via secrets card, `cd backend && alembic upgrade head`, remove DB_BACKEND line, restart, run tests/smoke_flow.py. Vercel uses Supabase when DB_BACKEND is unset.
+- 2026-12-13 (temporary): `OWNER_OPEN_ACCESS="true"` → POST /api/auth/admin/open gives an owner token with no password; /admin/login calls it on load and goes straight in. Remove the flag to require sign-in again. Must be off before real use.
+- App display name is now "Akron Platform" (Landing h1, AdminLayout, index.html title).

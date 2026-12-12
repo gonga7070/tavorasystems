@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Eye, EyeOff } from "lucide-react";
@@ -14,6 +14,13 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    publicApi.post("/auth/admin/open").then(({ data }) => {
+      setToken("admin", data.token);
+      nav("/admin", { replace: true });
+    }).catch(() => {});
+  }, [nav]);
 
   const submit = async (e) => {
     e.preventDefault();
