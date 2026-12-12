@@ -224,22 +224,6 @@ async def require_staff(p=Depends(get_principal)):
     raise HTTPException(403, "Staff access only")
 
 
-def client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for")
-    return fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
-
-
-async def check_lockout(identifier: str):
-    since = iso(now() - timedelta(minutes=15))
-    fails = await db.login_attempts.count_documents({"identifier": identifier, "at": {"$gte": since}})
-    if fails >= 8:
-        raise HTTPException(429, "Too many failed attempts. Try again in 15 minutes.")
-
-
-async def record_fail(identifier: str):
-    await db.login_attempts.insert_one({"identifier": identifier, "at": iso()})
-
-
 # ---------- Models ----------
 class AdminLogin(BaseModel):
     username: str
@@ -320,11 +304,8 @@ class StatusIn(BaseModel):
 @api.post("/auth/admin/login")
 async def admin_login(body: AdminLogin, request: Request):
     username = body.username.strip()
-    key = f"admin:{username.lower()}:{client_ip(request)}"
-    await check_lockout(key)
     admin = await db.admins.find_one({"username_key": username.lower()})
     if not admin or not verify_pw(body.password, admin["password_hash"]):
-        await record_fail(key)
         raise HTTPException(401, "Incorrect username or password")
     return {"token": make_token({"sub": admin["id"], "role": "admin"}, 7),
             "admin": {"id": admin["id"], "username": admin["username"], "name": admin.get("name", "Owner")}}
@@ -333,11 +314,8 @@ async def admin_login(body: AdminLogin, request: Request):
 @api.post("/auth/restaurant/login")
 async def restaurant_login(body: RestaurantLogin, request: Request):
     code = body.restaurant_code.strip().upper()
-    key = f"rest:{code}:{client_ip(request)}"
-    await check_lockout(key)
     r = await db.restaurants.find_one({"code": code})
     if not r or not verify_pw(body.password, r["password_hash"]):
-        await record_fail(key)
         raise HTTPException(401, "Incorrect restaurant ID or password")
     if r["status"] != "active":
         raise HTTPException(403, f"This restaurant account is {r['status']}. Contact your platform provider.")
@@ -754,11 +732,8 @@ class VerifyCodeIn(BaseModel):
 
 @api.post("/staff/verify-code")
 async def verify_code(body: VerifyCodeIn, request: Request, p=Depends(require_staff)):
-    key = f"verify:{p['restaurant_id']}:{client_ip(request)}"
-    await check_lockout(key)
     r = await db.restaurants.find_one({"id": p["restaurant_id"]}, {"code": 1})
     if body.restaurant_code.strip() != r["code"]:
-        await record_fail(key)
         raise HTTPException(400, "Incorrect Restaurant ID")
     return {"ok": True}
 
@@ -999,7 +974,6 @@ async def run_startup():
         created = datetime.fromisoformat(old["created_at"])
         await db.requests.update_one({"_id": old["_id"]}, {"$set": {"expires_at": created + timedelta(days=HISTORY_KEEP_DAYS)}})
     await db.categories.update_many({"kind": "food", "name": {"$regex": "^kids( menu)?$", "$options": "i"}}, {"$set": {"kind": "kids"}})
-    await db.login_attempts.create_index([("identifier", 1), ("at", 1)])
     await db.files.create_index("storage_path")
     await seed_admin()
     await seed_demo()
