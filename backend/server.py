@@ -37,20 +37,18 @@ else:
     from pgdb import db, close_db, purge_expired
 
 JWT_SECRET = os.environ["JWT_SECRET"]
-APP_NAME = os.environ.get("APP_NAME", "tableside")
+APP_NAME = os.environ.get("APP_NAME", "akron")
 STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
 STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("tableside")
+logger = logging.getLogger("akron")
 
-app = FastAPI(title="Tableside")
+app = FastAPI(title="Akron Platform")
 api = APIRouter(prefix="/api")
 bearer = HTTPBearer(auto_error=False)
 
 OPEN_STATUSES = ["pending", "accepted", "in_progress"]
-ONLINE_WINDOW = 70
-CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 def now():
@@ -82,12 +80,6 @@ def make_token(payload: dict, days: int) -> str:
 
 def gen_password() -> str:
     return "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(10))
-
-
-def is_online(last_seen: Optional[str]) -> bool:
-    if not last_seen:
-        return False
-    return (now() - datetime.fromisoformat(last_seen)).total_seconds() < ONLINE_WINDOW
 
 
 NO_ID = {"_id": 0}
@@ -328,7 +320,7 @@ async def restaurant_login(body: RestaurantLogin):
         raise HTTPException(401, "Incorrect restaurant ID or password")
     if r["status"] != "active":
         raise HTTPException(403, f"This restaurant account is {r['status']}. Contact your platform provider.")
-    return {"token": make_token({"sub": r["id"], "role": "restaurant", "pv": r["password_version"]}, 365),
+    return {"token": make_token({"sub": r["id"], "role": "restaurant"}, 365),
             "restaurant": {"id": r["id"], "name": r["name"], "code": r["code"]}}
 
 
@@ -450,7 +442,7 @@ class NewRestaurantIn(RestaurantIn):
 async def create_restaurant(body: NewRestaurantIn, p=Depends(require_admin)):
     password = gen_password()
     doc = {**body.model_dump(exclude={"categories", "table_count"}), "id": new_id(), "code": await unique_code(), "status": "active",
-           "password_hash": hash_pw(password), "password_enc": enc_pw(password), "password_version": 1, "created_at": iso(), "updated_at": iso()}
+           "password_hash": hash_pw(password), "password_enc": enc_pw(password), "created_at": iso(), "updated_at": iso()}
     doc["currency"] = doc["currency"].upper()
     await db.restaurants.insert_one(doc)
     seen = set()
@@ -506,8 +498,7 @@ async def delete_restaurant(rid: str, body: DeleteRestaurantIn, p=Depends(requir
 async def reset_password(rid: str, p=Depends(require_admin)):
     r = await get_restaurant_or_404(rid)
     password = gen_password()
-    await db.restaurants.update_one({"id": rid}, {"$set": {"password_hash": hash_pw(password), "password_enc": enc_pw(password), "updated_at": iso()},
-                                                  "$inc": {"password_version": 1}})
+    await db.restaurants.update_one({"id": rid}, {"$set": {"password_hash": hash_pw(password), "password_enc": enc_pw(password), "updated_at": iso()}})
     return {"restaurant_code": r["code"], "password": password}
 
 
@@ -529,18 +520,14 @@ async def code_available(rid: str, code: str, p=Depends(require_admin)):
 @api.put("/admin/restaurants/{rid}/credentials")
 async def update_credentials(rid: str, body: CredentialsIn, p=Depends(require_admin)):
     r = await get_restaurant_or_404(rid)
-    upd, inc = {"updated_at": iso()}, {}
+    upd = {"updated_at": iso()}
     if body.code and body.code != r["code"]:
         if await db.restaurants.find_one({"code": body.code, "id": {"$ne": rid}}):
             raise HTTPException(409, "That ID number is already used by another restaurant")
         upd["code"] = body.code
     if body.password:
         upd.update(password_hash=hash_pw(body.password), password_enc=enc_pw(body.password))
-        inc["password_version"] = 1
-    op = {"$set": upd}
-    if inc:
-        op["$inc"] = inc
-    await db.restaurants.update_one({"id": rid}, op)
+    await db.restaurants.update_one({"id": rid}, {"$set": upd})
     return await get_restaurant_or_404(rid)
 
 
@@ -844,7 +831,7 @@ async def insert_request(rid: str, table: dict, body: ServiceRequestIn, source: 
 
 @api.get("/")
 async def root():
-    return {"service": "tableside", "ok": True}
+    return {"service": "akron-platform", "ok": True}
 
 
 # ---------- WebSocket ----------
@@ -925,7 +912,7 @@ async def startup_guard(request: Request, call_next):
 
 
 app.include_router(api)
-app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
+app.add_middleware(CORSMiddleware, allow_credentials=False, allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"])
 
 
