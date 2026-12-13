@@ -18,6 +18,7 @@ def get_engine():
     if not m:
         raise ValueError("DATABASE_URL is not a Postgres connection string")
     user, password, host, port, name = m.groups()
+    password = os.environ.get("SUPABASE_DB_PASSWORD") or password
     if re.fullmatch(r"\[?YOUR[-_ A-Z]*PASSWORD\]?", password):
         raise ValueError("DATABASE_URL placeholder password")
     if password.startswith("[") and password.endswith("]"):
