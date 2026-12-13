@@ -24,7 +24,7 @@ from cryptography.fernet import Fernet, InvalidToken
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
-JWT_SECRET = os.environ["JWT_SECRET"]
+JWT_SECRET = None
 APP_NAME = os.environ.get("APP_NAME", "akron")
 STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
 STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
@@ -75,7 +75,18 @@ REQ_FIELDS = {"_id": 0, "expires_at": 0}
 HISTORY_KEEP_DAYS = 45
 ADMIN_PUBLIC = {"_id": 0, "password_hash": 0, "password_enc": 0, "username_key": 0}
 RESTAURANT_PUBLIC = {"_id": 0, "password_hash": 0, "password_version": 0, "password_enc": 0}
-fernet = Fernet(os.environ["PASSWORD_ENC_KEY"].encode())
+fernet = None
+
+
+async def load_keys():
+    global JWT_SECRET, fernet
+    saved = await db.meta.find_one({"id": "app_keys"})
+    if not saved:
+        saved = {"id": "app_keys", "jwt_secret": os.environ.get("JWT_SECRET") or secrets.token_urlsafe(48),
+                 "password_enc_key": os.environ.get("PASSWORD_ENC_KEY") or Fernet.generate_key().decode()}
+        await db.meta.insert_one(saved)
+    JWT_SECRET = saved["jwt_secret"]
+    fernet = Fernet(saved["password_enc_key"].encode())
 
 
 def enc_pw(pw: str) -> str:
@@ -869,6 +880,7 @@ async def seed_admin():
 
 
 async def run_startup():
+    await load_keys()
     await purge_expired()
     await seed_admin()
     try:
