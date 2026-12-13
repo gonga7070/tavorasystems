@@ -12,6 +12,7 @@ import jwt
 import requests
 from dotenv import load_dotenv
 from diagnose import explain
+from pgdb import db, close_db, purge_expired
 from fastapi import (FastAPI, APIRouter, HTTPException, Depends, UploadFile, File,
                      WebSocket, WebSocketDisconnect, Response, Request)
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
@@ -22,19 +23,6 @@ from cryptography.fernet import Fernet, InvalidToken
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
-
-if os.environ.get("DB_BACKEND") == "mongo":
-    from motor.motor_asyncio import AsyncIOMotorClient
-    _client = AsyncIOMotorClient(os.environ["MONGO_URL"], serverSelectionTimeoutMS=8000)
-    db = _client[os.environ["DB_NAME"]]
-
-    async def purge_expired():
-        await db.requests.delete_many({"expires_at": {"$lt": datetime.now(timezone.utc)}})
-
-    async def close_db():
-        _client.close()
-else:
-    from pgdb import db, close_db, purge_expired
 
 JWT_SECRET = os.environ["JWT_SECRET"]
 APP_NAME = os.environ.get("APP_NAME", "akron")

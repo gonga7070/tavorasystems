@@ -87,3 +87,11 @@ Build a fully functional multi-restaurant restaurant service-request SaaS platfo
 - 2026-12-13: owner open access removed completely (endpoint, flag and auto-enter on /admin/login deleted). Owner console requires username + password again.
 - 2026-12-13: owner console sign-in is PASSWORD ONLY (no username anywhere: login, settings, sidebar shows admin name). Preview password set to the user's chosen value (see test_credentials.md). seed_admin creates the single admin from ADMIN_PASSWORD only; ADMIN_USERNAME no longer used. Vercel settings needed: DATABASE_URL, JWT_SECRET, PASSWORD_ENC_KEY, ADMIN_PASSWORD (+ SUPABASE_POOLER_HOST if a direct db.<ref>.supabase.co URL is used).
 - 2026-12-13 cleanup: see /app/memory/CHANGELOG.md. PENDING owner decision: connect Supabase (valid DATABASE_URL), copy Mongo data into Supabase, then delete the Mongo branch (server.py lines ~26-37), motor/pymongo, DB_BACKEND. Do NOT remove Mongo before data is copied.
+
+## 2026-12-13 — Supabase is now the only database (LIVE on preview)
+- Connected (project ref svumzjmhrroofstbyxau, pooler aws-1-us-west-2:6543). Password comes from secret SUPABASE_DB_PASSWORD (overrides the password inside DATABASE_URL; SUPABASE_POOLER_HOST maps a direct db.<ref> URL to the pooler).
+- `alembic upgrade head` run on Supabase; all Mongo records copied 1:1 (admins 1, restaurants 1, categories 7, menu_items 13, tables 25, waiters 2, requests 125, files 15, meta 1). RLS on for every table.
+- Mongo code branch removed from server.py; motor/pymongo uninstalled and removed from requirements.txt. DB_BACKEND, MONGO_URL, DB_NAME are no longer read. Old Mongo data left untouched as a backup.
+- smoke_flow.py 37/37 on preview against Supabase; owner + restaurant login, menu, overview, history verified with the copied data.
+- Vercel settings: DATABASE_URL (pooler string; password part can be any filler), SUPABASE_DB_PASSWORD, JWT_SECRET, PASSWORD_ENC_KEY (same value as preview or saved restaurant/owner passwords can't be displayed), ADMIN_PASSWORD (only used if DB has no owner).
+- Images still in Emergent object storage, not Supabase Storage.
