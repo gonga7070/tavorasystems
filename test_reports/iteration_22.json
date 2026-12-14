@@ -1,0 +1,38 @@
+{
+  "summary": "Verified Supabase-only backend after keys moved into the DB. On a fresh backend process all required flows pass: no 'Backend is missing settings' banner anywhere; owner /admin/login refuses wrong password and accepts Gonzo_Admin; restaurant 000000 is listed with its existing password (1234567890) still decryptable (proves PASSWORD_ENC_KEY loaded from meta.app_keys works on previously-encrypted data); /admin session survives refresh and /admin with no session redirects to /admin/login; /restaurant/login with 000000/1234567890 works and session survives refresh; /restaurant/login?next=/desk reaches /desk; backend security (no-token 401, restaurant-token 403, garbage-token 401) all correct; smoke_flow.py end-to-end (create TEST_Smoke Bistro, menu, tables, change credentials, login, waiters, order, accept, complete, history, sold-out, deactivate, delete) ALL PASSED on a fresh backend. HOWEVER a CRITICAL regression was uncovered: under concurrent load the Supabase pgbouncer pool goes into a permanent error state and every /api/admin/* and /api/auth/me call returns 500 with 'prepared statement __asyncpg_...__ does not exist' until the backend process is restarted.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "/api/admin/*, /api/auth/me, /api/auth/admin/login (anything hitting pgdb)", "issue": "CRITICAL: under concurrency the Supabase pgbouncer (transaction pooling) + asyncpg combo goes into a permanent 500 state - 'sqlalchemy.exc.ProgrammingError: prepared statement \"__asyncpg_<uuid>__\" does not exist'. Reproduced 100% by firing 20 parallel GETs on /api/admin/restaurants: 9/20 return 500 and from that point every subsequent request returns 500 until backend is restarted. database.py sets connect_args statement_cache_size=0 and a prepared_statement_name_func, but SQLAlchemy's own asyncpg dialect also caches prepared statements. Fix: pass prepared_statement_cache_size=0 as an engine kwarg to create_async_engine (dialect-level setting, distinct from the asyncpg connect_arg), or switch to poolclass=NullPool. This will trigger as soon as the Vercel frontend makes 2-3 concurrent API calls on page load.", "priority": "CRITICAL"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Owner console after refresh and under multiple parallel XHR", "issue": "Emergent 'Unhandled rejection - Request failed with status code 500' overlay appears intermittently because of the backend prepared-statement bug above. UI itself is fine; root cause is backend.", "affected_selectors": ["[data-testid=\"admin-nav-settings\"] (click blocked by overlay once modal appears)"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/smoke_flow.py"],
+  "action_items": [
+    "CRITICAL: Fix pgbouncer/asyncpg prepared-statement caching in /app/backend/database.py. Recommended change: add prepared_statement_cache_size=0 as a keyword argument to create_async_engine(...) in get_engine(). statement_cache_size in connect_args only disables asyncpg's cache; SQLAlchemy's asyncpg dialect keeps its own prepared-statement cache which is what breaks under pgbouncer transaction pooling. Alternative: from sqlalchemy.pool import NullPool and pass poolclass=NullPool.",
+    "After the fix, re-run the 20-parallel burst test (see RCA below) to confirm no 500s and then re-run smoke_flow.py."
+  ],
+  "critical_code_review_comments": [
+    "database.py: connect_args has statement_cache_size=0 and a unique prepared_statement_name_func, but the SQLAlchemy asyncpg dialect still caches prepared statements by default. Needs prepared_statement_cache_size=0 engine kwarg or NullPool for Supabase's transaction-pooled 6543 endpoint.",
+    "DEFAULT_URL in database.py embeds a specific Supabase project reference as a fallback; fine for this app but worth a comment that it's intentional."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "95% on cold start / fails after ~20 concurrent requests", "frontend": "100% of tested flows (owner login, 000000 login, /desk, session persistence, /admin redirect)"},
+  "test_credentials": "Owner password: Gonzo_Admin. Restaurant 000000 password: 1234567890 (read from GET /api/admin/restaurants; NOT changed).",
+  "seed_data_creation": "smoke_flow.py creates TEST_Smoke Bistro and deletes it in the same run - no residue. No manual TEST_Keys restaurant was created because the smoke flow already covers the same lifecycle (create → menu/table/credentials → restaurant login → waiter → order → accept → complete → history → deactivate → delete) and passed cleanly.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Keys-from-DB (meta.app_keys), owner password-only sign-in, 000000 password display, and session persistence were verified on a cold backend. The remaining blocker is purely a Supabase pgbouncer + SQLAlchemy asyncpg prepared-statement issue. To reproduce after any fix: curl 20 parallel GETs on /api/admin/restaurants with a valid owner token; expect all 200. Backend was restarted at end of testing to leave the environment in a working state.",
+  "rca_of_the_issue": {
+    "symptom": "Intermittent 500 Internal Server Error from /api/admin/* and /api/auth/* after a short period of use; eventually becomes 100% 500 until backend restart.",
+    "reproduction": "1) sudo supervisorctl restart backend; 2) TOKEN=$(curl -sX POST $BASE/auth/admin/login -H 'Content-Type: application/json' -d '{\"password\":\"Gonzo_Admin\"}' | jq -r .token); 3) for i in $(seq 1 20); do curl -so/dev/null -w '%{http_code}\\n' -H \"Authorization: Bearer $TOKEN\" $BASE/admin/restaurants & done; wait; 4) observe ~9/20 return 500; 5) run the same curl serially - every call now returns 500 indefinitely.",
+    "root_cause": "SQLAlchemy's asyncpg dialect maintains its own prepared-statement cache (named __asyncpg_<uuid>__). When connections from the SQLAlchemy pool are returned to Supabase's pgbouncer (transaction pooling on port 6543), pgbouncer may hand back a different Postgres backend on the next checkout. The prepared statement created on one backend does not exist on another, producing 'prepared statement \"__asyncpg_...\" does not exist'. connect_args.statement_cache_size=0 only disables asyncpg's own cache, not the SQLAlchemy dialect cache. Once a connection gets into this error state it keeps failing for every subsequent query on it, and because pool_pre_ping=False the broken connections stay in the pool.",
+    "mitigation": "In /app/backend/database.py, change create_async_engine(...) to also pass prepared_statement_cache_size=0 (SQLAlchemy dialect kwarg). Optionally also pool_pre_ping=True or poolclass=NullPool for the pgbouncer endpoint. No source change was made per the testing brief."
+  }
+}
