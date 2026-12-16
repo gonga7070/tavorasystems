@@ -95,3 +95,4 @@ Build a fully functional multi-restaurant restaurant service-request SaaS platfo
 - smoke_flow.py 37/37 on preview against Supabase; owner + restaurant login, menu, overview, history verified with the copied data.
 - Vercel settings: DATABASE_URL (pooler string; password part can be any filler), SUPABASE_DB_PASSWORD, JWT_SECRET, PASSWORD_ENC_KEY (same value as preview or saved restaurant/owner passwords can't be displayed), ADMIN_PASSWORD (only used if DB has no owner).
 - Images still in Emergent object storage, not Supabase Storage.
+- 2026-12-13: name is "Tavora Systems". Only required backend setting: SUPABASE_DB_PASSWORD (Supabase pooler address is fixed in backend/database.py; JWT secret + password encryption key live in Supabase meta 'app_keys'). prepared_statement_cache_size=0 fixes 500s under concurrent requests. backend/tests removed; TEST_Burst restaurants deleted. USER RULE: do not add anything not asked for; do not leave TEST_ data behind.
