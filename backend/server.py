@@ -742,6 +742,18 @@ async def verify_code(body: VerifyCodeIn, p=Depends(require_staff)):
     return {"ok": True}
 
 
+class MenuThemeIn(BaseModel):
+    menu_theme: Literal["light", "dark"]
+
+
+@api.put("/staff/menu-theme")
+async def staff_menu_theme(body: MenuThemeIn, p=Depends(require_staff)):
+    rid = p["restaurant_id"]
+    await db.restaurants.update_one({"id": rid}, {"$set": {"menu_theme": body.menu_theme, "updated_at": iso()}})
+    await hub.broadcast(rid, {"type": "menu.updated"}, "*")
+    return {"menu_theme": body.menu_theme}
+
+
 @api.post("/staff/items")
 async def staff_create_item(body: ItemIn, p=Depends(require_staff)):
     rid = p["restaurant_id"]

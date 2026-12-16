@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { Pencil, Plus } from "lucide-react";
+import { Moon, Pencil, Plus, Sun } from "lucide-react";
 import { errMsg, imgSrc, price } from "@/lib/api";
 import { ItemDialog } from "@/pages/admin/ItemDialog";
 
-export const StaffMenu = ({ api, menu, currency, onChanged, dark }) => {
+export const StaffMenu = ({ api, menu, currency, onChanged, dark, menuTheme = "light" }) => {
   const [busyId, setBusyId] = useState(null);
   const [editing, setEditing] = useState(null);
   const toggle = async (item, soldOut) => {
@@ -18,6 +18,15 @@ export const StaffMenu = ({ api, menu, currency, onChanged, dark }) => {
       toast.error(errMsg(e));
     } finally {
       setBusyId(null);
+    }
+  };
+  const setMenuTheme = async (menu_theme) => {
+    try {
+      await api.put("/staff/menu-theme", { menu_theme });
+      toast.success(menu_theme === "dark" ? "Table menu set to dark mode" : "Table menu set to light mode");
+      onChanged();
+    } catch (e) {
+      toast.error(errMsg(e));
     }
   };
   const card = dark ? "bg-[#1c1d19] border-white/15" : "bg-white border-[var(--line)]";
@@ -38,6 +47,17 @@ export const StaffMenu = ({ api, menu, currency, onChanged, dark }) => {
 
   return (
     <div className="space-y-8" data-testid="staff-menu">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="text-sm font-semibold">Table menu appearance</span>
+        <div className={`flex rounded-full p-1 border ${dark ? "border-white/10 bg-black/30" : "border-[var(--line)] bg-[#ececee]"}`} data-testid="staff-menu-theme">
+          {[["light", "Light", Sun], ["dark", "Dark", Moon]].map(([k, l, Icon]) => (
+            <button key={k} onClick={() => setMenuTheme(k)} aria-pressed={menuTheme === k} data-testid={`staff-menu-theme-${k}`}
+              className={`h-9 px-4 rounded-full text-sm font-medium flex items-center gap-1.5 transition-colors ${menuTheme === k ? (dark ? "bg-[#3a3a40] text-white ring-1 ring-white/10" : "bg-white text-[#18181b] ring-1 ring-black/10") : "opacity-60 hover:opacity-100"}`}>
+              <Icon className="h-4 w-4" /> {l}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm opacity-70">Switch an item to <b>Sold out</b> and customers will see it greyed out and can't order it.</p>
         <button onClick={markAll} disabled={!soldCount || allBusy} data-testid="mark-all-available-button"
