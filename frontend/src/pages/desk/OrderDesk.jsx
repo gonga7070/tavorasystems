@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { History, LogOut, Sun, Moon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useMenuTheme } from "@/lib/theme";
@@ -25,17 +25,24 @@ export default function OrderDesk() {
     setTheme(t);
   };
 
+  const retry = useRef(null);
+  useEffect(() => () => clearTimeout(retry.current), []);
   const load = useCallback(async () => {
     try {
       const res = await restApi.get("/staff/overview");
       setData(res.data);
     } catch (e) {
-      if ([401, 403].includes(e?.response?.status)) {
-        toast.error(errMsg(e));
+      const code = e?.response?.status;
+      if (code === 403) toast.error(errMsg(e));
+      if (code === 403 || (code === 401 && !getToken("desk"))) {
         clearToken("desk");
         nav("/restaurant/login?next=/desk", { replace: true });
+      } else if (code === 401) {
+        clearTimeout(retry.current);
+        retry.current = setTimeout(load, 3000);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nav]);
 
   useEffect(() => {

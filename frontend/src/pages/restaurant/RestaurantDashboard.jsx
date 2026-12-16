@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { LockedSignOut } from "@/components/LockedSignOut";
 import { restApi, clearToken, getToken, signOut as signOutWithUndo, errMsg } from "@/lib/api";
@@ -14,17 +14,24 @@ export default function RestaurantDashboard() {
   const [data, setData] = useState(null);
   useMenuTheme(data?.restaurant?.menu_theme);
 
+  const retry = useRef(null);
+  useEffect(() => () => clearTimeout(retry.current), []);
   const load = useCallback(async () => {
     try {
       const res = await restApi.get("/staff/overview");
       setData(res.data);
     } catch (e) {
-      if ([401, 403].includes(e?.response?.status)) {
-        toast.error(errMsg(e));
+      const code = e?.response?.status;
+      if (code === 403) toast.error(errMsg(e));
+      if (code === 403 || (code === 401 && !getToken("restaurant"))) {
         clearToken("restaurant");
         nav("/restaurant/login", { replace: true });
+      } else if (code === 401) {
+        clearTimeout(retry.current);
+        retry.current = setTimeout(load, 3000);
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nav]);
 
   useEffect(() => {

@@ -138,3 +138,8 @@ body.menu-dark .owner-switch { border-color: rgba(255, 255, 255, 0.32); box-shad
 body.menu-dark .owner-switch[data-state="unchecked"] { background-color: rgba(255, 255, 255, 0.16); }
 body.menu-dark .owner-switch[data-state="checked"] { background-color: var(--accent); }
 body.menu-dark .owner-switch > span { background-color: #ffffff; }
+
+#rotate-notice { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate-notice { display: grid; place-items: center; position: fixed; inset: 0; z-index: 2147483647; padding: 2rem; text-align: center; font-size: 1.125rem; font-weight: 600; background: #111113; color: #f4f4f5; }
+}
