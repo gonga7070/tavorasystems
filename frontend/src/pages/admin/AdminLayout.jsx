@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Link, Outlet, useNavigate } from "react-router-dom";
-import { Store, LogOut, Home, Settings } from "lucide-react";
+import { Store, LogOut, Home, Settings, Sun, Moon } from "lucide-react";
 import { adminApi, clearToken, getToken, signOut } from "@/lib/api";
 import { useMenuTheme } from "@/lib/theme";
 
@@ -61,9 +61,10 @@ export default function AdminLayout() {
       <div className="flex-1 min-w-0">
         <div className="md:hidden flex items-center justify-between px-5 py-4 bg-white border-b border-[var(--line)]">
           <span className="font-display font-semibold">Tavora Systems</span>
-          <span className="flex items-center gap-1"><Link to="/admin/settings" aria-label="Settings" className="h-10 w-10 grid place-items-center" data-testid="settings-mobile-button"><Settings className="h-4 w-4" /></Link><Link to="/" aria-label="Home" className="h-10 w-10 grid place-items-center" data-testid="home-mobile-button"><Home className="h-4 w-4" /></Link><button onClick={logout} aria-label="Sign out" className="h-10 w-10 grid place-items-center" data-testid="admin-logout-mobile-button"><LogOut className="h-4 w-4" /></button></span>
+          <span className="flex items-center gap-1"><button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="h-10 w-10 shrink-0 rounded-full border border-[var(--line)] grid place-items-center hover:text-[var(--accent)]" aria-label="Toggle light or dark mode" data-testid="admin-theme-toggle-mobile">{theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}</button><Link to="/admin/settings" aria-label="Settings" className="h-10 w-10 grid place-items-center" data-testid="settings-mobile-button"><Settings className="h-4 w-4" /></Link><Link to="/" aria-label="Home" className="h-10 w-10 grid place-items-center" data-testid="home-mobile-button"><Home className="h-4 w-4" /></Link><button onClick={logout} aria-label="Sign out" className="h-10 w-10 grid place-items-center" data-testid="admin-logout-mobile-button"><LogOut className="h-4 w-4" /></button></span>
         </div>
-        <div className="hidden md:flex justify-end px-10 pt-6">
+        <div className="hidden md:flex justify-end items-center gap-4 px-10 pt-6">
+          <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="h-10 w-10 shrink-0 rounded-full border border-[var(--line)] grid place-items-center hover:text-[var(--accent)]" aria-label="Toggle light or dark mode" data-testid="admin-theme-toggle">{theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}</button>
           <Link to="/" className="flex items-center gap-2 text-sm hover:text-[var(--accent)]" data-testid="home-button"><Home className="h-4 w-4" /> Home</Link>
         </div>
         <main className="p-5 sm:p-8 lg:p-10 max-w-[1400px]"><Outlet context={{ admin, setAdmin, theme, setTheme }} /></main>
