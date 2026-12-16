@@ -13,6 +13,11 @@ const dayKey = (d) => new Date(d).toDateString();
 
 const DayPicker = ({ available, picked, setPicked }) => {
   const okDays = new Set(available);
+  const [month, setMonth] = useState(new Date());
+  const inMonth = (d) => d.getMonth() === month.getMonth() && d.getFullYear() === month.getFullYear();
+  const monthDays = available.map((k) => new Date(k)).filter(inMonth);
+  const monthPicked = monthDays.length > 0 && monthDays.every((d) => picked.some((x) => dayKey(x) === dayKey(d)));
+  const toggleMonth = () => setPicked(monthPicked ? picked.filter((d) => !inMonth(d)) : [...picked.filter((d) => !inMonth(d)), ...monthDays]);
   const label = picked.length ? `${picked.length} day${picked.length > 1 ? "s" : ""} selected` : "All days";
   return (
     <div className="flex items-center gap-2">
@@ -23,10 +28,16 @@ const DayPicker = ({ available, picked, setPicked }) => {
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0" data-testid="history-calendar">
-          <Calendar mode="multiple" selected={picked} onSelect={(days) => setPicked(days || [])}
+          <Calendar mode="multiple" selected={picked} onSelect={(days) => setPicked(days || [])} month={month} onMonthChange={setMonth}
             fromDate={new Date(Date.now() - 45 * 86400000)} toDate={new Date()}
             disabled={(d) => !okDays.has(dayKey(d))} modifiers={{ hasOrders: (d) => okDays.has(dayKey(d)) }}
             modifiersClassNames={{ hasOrders: "font-bold" }} />
+          <div className="px-3 pb-2">
+            <button onClick={toggleMonth} disabled={!monthDays.length} data-testid="history-calendar-month"
+              className="w-full h-9 rounded-full border border-[var(--line)] text-sm font-medium disabled:opacity-40">
+              {monthPicked ? "Clear" : "Select all of"} {month.toLocaleDateString([], { month: "long" })}
+            </button>
+          </div>
           <p className="px-3 pb-3 text-xs opacity-60 max-w-[17rem]">Only days with orders can be picked. Tap several days to compare them.</p>
         </PopoverContent>
       </Popover>
