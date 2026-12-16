@@ -57,7 +57,7 @@ const ItemRow = ({ item, currency, onEdit, onChanged }) => {
         <div className="text-xs text-[var(--muted)] truncate">{item.description}</div>
       </div>
       <div className="font-mono-d text-sm sm:w-24 sm:text-right ml-auto sm:ml-0">{price(item.price, currency)}</div>
-      <Switch checked={item.available} onCheckedChange={toggle} data-testid={`item-available-${item.id}`} />
+      <Switch checked={item.available} onCheckedChange={toggle} className="owner-switch" data-testid={`item-available-${item.id}`} />
       <button onClick={() => onEdit(item)} className="p-2 hover:bg-[var(--paper)] rounded-lg" data-testid={`edit-item-${item.id}`}><Pencil className="h-4 w-4" /></button>
       <AlertDialog>
         <AlertDialogTrigger asChild>
