@@ -76,11 +76,11 @@ export const RequestCard = ({ req, waiter, onStatus, onKeep, dark, currency }) =
         <div className="flex gap-2 mt-3">
           <button onClick={() => onKeep(req)} data-testid={`cancel-decline-${req.id}`}
             className="flex-1 min-w-0 h-12 px-2 rounded-md border border-current opacity-70 hover:opacity-100 font-semibold text-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors active:scale-[0.98]">
-            <Hourglass className="h-4 w-4 shrink-0" /> Keep order
+            Keep order
           </button>
           <button onClick={() => onStatus(req, "cancelled")} data-testid={`cancel-approve-${req.id}`}
             className="flex-1 min-w-0 h-12 px-2 rounded-md border border-red-600 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors active:scale-[0.98]">
-            <X className="h-4 w-4 shrink-0" /> Approve cancel
+            Approve cancel
           </button>
         </div>
       )}
