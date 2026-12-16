@@ -337,6 +337,15 @@ MIME = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "
 
 @api.post("/admin/upload")
 async def upload(file: UploadFile = File(...), p=Depends(require_admin)):
+    return await save_upload(file)
+
+
+@api.post("/staff/upload")
+async def staff_upload(file: UploadFile = File(...), p=Depends(require_staff)):
+    return await save_upload(file)
+
+
+async def save_upload(file: UploadFile):
     ext = (file.filename.rsplit(".", 1)[-1] if "." in file.filename else "").lower()
     if ext not in MIME:
         raise HTTPException(400, "Please upload a JPG, PNG, WEBP, GIF or SVG image.")
@@ -731,6 +740,29 @@ async def verify_code(body: VerifyCodeIn, p=Depends(require_staff)):
     if body.restaurant_code.strip() != r["code"]:
         raise HTTPException(400, "Incorrect Restaurant ID")
     return {"ok": True}
+
+
+@api.post("/staff/items")
+async def staff_create_item(body: ItemIn, p=Depends(require_staff)):
+    rid = p["restaurant_id"]
+    await check_category(rid, body.category_id)
+    doc = {**body.model_dump(), "id": new_id(), "restaurant_id": rid, "created_at": iso()}
+    await db.menu_items.insert_one(doc)
+    doc.pop("_id", None)
+    await hub.broadcast(rid, {"type": "menu.updated", "item": doc}, "*")
+    return doc
+
+
+@api.put("/staff/items/{iid}")
+async def staff_update_item(iid: str, body: ItemIn, p=Depends(require_staff)):
+    rid = p["restaurant_id"]
+    if not await db.menu_items.find_one({"id": iid, "restaurant_id": rid}):
+        raise HTTPException(404, "Item not found")
+    await check_category(rid, body.category_id)
+    await db.menu_items.update_one({"id": iid}, {"$set": body.model_dump()})
+    item = await db.menu_items.find_one({"id": iid}, NO_ID)
+    await hub.broadcast(rid, {"type": "menu.updated", "item": item}, "*")
+    return item
 
 
 class SoldOutIn(BaseModel):

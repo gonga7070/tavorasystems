@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { ImagePlus, X } from "lucide-react";
 import { adminApi, errMsg, imgSrc } from "@/lib/api";
 
-export const ImageUpload = ({ value, onChange, testid, className = "h-32 w-32" }) => {
+export const ImageUpload = ({ value, onChange, testid, className = "h-32 w-32", api = adminApi, uploadUrl = "/admin/upload" }) => {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
 
@@ -14,7 +14,7 @@ export const ImageUpload = ({ value, onChange, testid, className = "h-32 w-32" }
     try {
       const fd = new FormData();
       fd.append("file", file);
-      const { data } = await adminApi.post("/admin/upload", fd);
+      const { data } = await api.post(uploadUrl, fd);
       onChange(data.url);
     } catch (err) {
       toast.error(errMsg(err));
