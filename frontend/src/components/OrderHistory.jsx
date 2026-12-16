@@ -6,6 +6,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { clock, errMsg, money } from "@/lib/api";
 import { STATUS } from "@/lib/requestMeta";
 
+const FILTERS = [["all", "All"], ["completed", "Delivered"], ["cancelled", "Cancelled"]];
 const total = (r) => (r.items || []).reduce((s, i) => s + i.price * i.quantity, 0);
 const dayLabel = (iso) => new Date(iso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
 const dayKey = (d) => new Date(d).toDateString();
@@ -47,7 +48,7 @@ const HistoryRow = ({ r, currency }) => (
     </div>
     <div className="text-right shrink-0 space-y-1">
       {r.items?.length > 0 && <div className="text-sm font-semibold tabular-nums">{money(total(r), currency)}</div>}
-      <span className={`inline-block text-[11px] px-2 py-0.5 rounded-full border ${STATUS[r.status]?.chip}`}>{r.status === "completed" ? "Delivered" : STATUS[r.status]?.label}</span>
+      <span className={`inline-block text-[11px] px-2 py-0.5 rounded-full border ${r.status === "cancelled" ? "bg-red-100 text-red-700 border-red-300" : STATUS[r.status]?.chip}`} data-testid={`history-status-${r.id}`}>{r.status === "completed" ? "Delivered" : STATUS[r.status]?.label}</span>
     </div>
   </div>
 );
@@ -56,20 +57,21 @@ export const OrderHistory = ({ api, currency, open, onOpenChange }) => {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
   const [picked, setPicked] = useState([]);
+  const [show, setShow] = useState("all");
   useEffect(() => {
     if (!open) return;
     setRows(null);
     setError("");
     setPicked([]);
+    setShow("all");
     api.get("/staff/history", { params: { days: 30 } }).then((res) => setRows(res.data)).catch((e) => setError(errMsg(e)));
   }, [open, api]);
 
   const available = useMemo(() => [...new Set((rows || []).map((r) => dayKey(r.created_at)))], [rows]);
   const shownRows = useMemo(() => {
-    if (!picked.length) return rows || [];
     const keys = new Set(picked.map(dayKey));
-    return (rows || []).filter((r) => keys.has(dayKey(r.created_at)));
-  }, [rows, picked]);
+    return (rows || []).filter((r) => (!picked.length || keys.has(dayKey(r.created_at))) && (show === "all" || r.status === show));
+  }, [rows, picked, show]);
   const days = useMemo(() => {
     const out = [];
     shownRows.forEach((r) => {
@@ -89,7 +91,17 @@ export const OrderHistory = ({ api, currency, open, onOpenChange }) => {
           <DialogTitle className="flex items-center gap-2"><History className="h-5 w-5" /> Order history</DialogTitle>
           <DialogDescription>Everything from the last 30 days. Orders are deleted automatically after 45 days.</DialogDescription>
         </DialogHeader>
-        {rows && rows.length > 0 && <DayPicker available={available} picked={picked} setPicked={setPicked} />}
+        {rows && rows.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <DayPicker available={available} picked={picked} setPicked={setPicked} />
+            <div className="flex rounded-full border border-[var(--line)] p-1" data-testid="history-status-filter">
+              {FILTERS.map(([k, l]) => (
+                <button key={k} onClick={() => setShow(k)} data-testid={`history-filter-${k}`}
+                  className={`h-8 px-3 rounded-full text-sm font-medium transition-colors ${show === k ? (k === "cancelled" ? "bg-red-600 text-white" : "bg-[var(--accent)] text-white") : "opacity-70 hover:opacity-100"}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+        )}
         {rows && (
           <div className="grid grid-cols-3 gap-2 text-center" data-testid="order-history-summary">
             <div className="rounded-lg border border-[var(--line)] p-3"><div className="text-xl font-semibold">{shownRows.length}</div><div className="text-xs opacity-60">Requests</div></div>
