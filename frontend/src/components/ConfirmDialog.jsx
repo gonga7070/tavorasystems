@@ -1,6 +1,6 @@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-export const ConfirmDialog = ({ open, onOpenChange, title, description, confirmLabel = "Confirm", onConfirm, testid = "confirm-dialog" }) => (
+export const ConfirmDialog = ({ open, onOpenChange, title, description, confirmLabel = "Confirm", cancelLabel = "Cancel", onConfirm, testid = "confirm-dialog" }) => (
   <AlertDialog open={open} onOpenChange={onOpenChange}>
     <AlertDialogContent data-testid={testid}>
       <AlertDialogHeader>
@@ -8,7 +8,7 @@ export const ConfirmDialog = ({ open, onOpenChange, title, description, confirmL
         <AlertDialogDescription asChild><div>{description}</div></AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel data-testid={`${testid}-cancel`}>Cancel</AlertDialogCancel>
+        <AlertDialogCancel data-testid={`${testid}-cancel`}>{cancelLabel}</AlertDialogCancel>
         <AlertDialogAction onClick={onConfirm} data-testid={`${testid}-ok`}>{confirmLabel}</AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
