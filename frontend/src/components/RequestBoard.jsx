@@ -66,10 +66,7 @@ export const RequestBoard = ({ api, kind, tables, dark = false, currency, waiter
       return;
     }
     if (m.type === "request.created") {
-      const bill = m.request.type === "bill";
-      if (sound) chime(bill);
-      const who = m.request.waiter_name ? ` (${m.request.waiter_name})` : "";
-      toast(bill ? `Table ${m.request.table_number}${who} wants the bill` : `Table ${m.request.table_number}${who}: ${m.request.title}`);
+      if (sound) chime(m.request.type === "bill");
     }
     load();
   }, [load, sound, onMenuUpdated]), true, onAuthLost);
