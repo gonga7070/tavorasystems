@@ -38,7 +38,7 @@ export const DeleteRestaurant = ({ r }) => {
             <DialogDescription>This permanently removes its menu, tables, waiters and requests. Type the Restaurant ID to confirm.</DialogDescription>
           </DialogHeader>
           <form onSubmit={remove} className="space-y-4" data-testid="delete-restaurant-form">
-            <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} inputMode="numeric" placeholder="Restaurant ID" className="h-12 font-mono-d text-lg tracking-widest" data-testid="delete-restaurant-code-input" />
+            <Input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} inputMode="numeric" autoComplete="off" placeholder="Restaurant ID" className="h-12 font-mono-d text-lg tracking-widest" data-testid="delete-restaurant-code-input" />
             <Button type="submit" disabled={busy || !code} className="w-full h-11 rounded-full bg-red-700 hover:bg-red-800" data-testid="delete-restaurant-confirm-button">
               {busy ? "Deleting…" : "Delete permanently"}
             </Button>

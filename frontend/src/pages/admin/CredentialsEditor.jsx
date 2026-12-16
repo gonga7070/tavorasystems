@@ -59,7 +59,7 @@ export const CredentialsEditor = ({ r, onSaved }) => {
       <div className="space-y-2">
         <Label htmlFor="cred-code">ID number</Label>
         <div className="flex gap-2">
-          <Input id="cred-code" inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} className="font-mono-d" data-testid="cred-code-input" />
+          <Input id="cred-code" inputMode="numeric" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} className="font-mono-d" data-testid="cred-code-input" />
           <Button type="button" variant="outline" className="rounded-full shrink-0 gap-1.5" onClick={randomId} data-testid="cred-random-id-button">
             <Shuffle className="h-4 w-4" /> Random
           </Button>
@@ -70,7 +70,7 @@ export const CredentialsEditor = ({ r, onSaved }) => {
       <div className="space-y-2">
         <Label htmlFor="cred-pw">New password</Label>
         <div className="relative">
-          <Input id="cred-pw" type={show ? "text" : "password"} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Leave empty to keep current" className="pr-11" data-testid="cred-password-input" />
+          <Input id="cred-pw" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} data-secret={show ? "off" : "on"} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Leave empty to keep current" className="pr-11" data-testid="cred-password-input" />
           <button type="button" onClick={() => setShow(!show)} aria-label="Show password" className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 grid place-items-center text-[var(--muted)]" data-testid="cred-password-toggle">
             {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>

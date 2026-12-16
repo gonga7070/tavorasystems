@@ -70,7 +70,7 @@ const SignIn = () => {
         <div className="space-y-2">
           <Label>Password</Label>
           <div className="flex gap-2">
-            <Input type={show ? "text" : "password"} required minLength={8} maxLength={128} value={form.password} onChange={set("password")} data-testid="owner-password-input" />
+            <Input type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} data-secret={show ? "off" : "on"} required minLength={8} maxLength={128} value={form.password} onChange={set("password")} data-testid="owner-password-input" />
             <Button type="button" variant="outline" size="icon" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} data-testid="owner-password-toggle">
               {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </Button>

@@ -131,3 +131,5 @@ body.menu-dark .bg-\[var\(--paper\)\] { background-color: #232327; }
 body.menu-dark .text-\[var\(--ink\)\] { color: #f4f4f5; }
 body.menu-dark input, body.menu-dark textarea { color: inherit; }
 body.menu-dark input::placeholder, body.menu-dark textarea::placeholder { color: #71717a; }
+
+input[data-secret="on"] { -webkit-text-security: disc; }

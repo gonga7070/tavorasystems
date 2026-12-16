@@ -31,14 +31,14 @@ export default function RestaurantLogin() {
 
   return (
     <LoginShell eyebrow={next === "/desk" ? "Dashboard" : "Restaurant Menu"} title="Sign in" subtitle="Use the Restaurant ID and password from your platform provider.">
-      <form onSubmit={submit} className="space-y-5" data-testid="restaurant-login-form">
+      <form onSubmit={submit} autoComplete="off" className="space-y-5" data-testid="restaurant-login-form">
         <div className="space-y-2">
           <Label htmlFor="rid">Restaurant ID</Label>
-          <Input id="rid" inputMode="numeric" required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} className="h-12 bg-white font-mono-d text-lg tracking-widest" data-testid="restaurant-login-id-input" />
+          <Input id="rid" inputMode="numeric" autoComplete="off" required value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} className="h-12 bg-white font-mono-d text-lg tracking-widest" data-testid="restaurant-login-id-input" />
         </div>
         <div className="space-y-2">
           <Label htmlFor="rpw">Password</Label>
-          <Input id="rpw" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 bg-white" data-testid="restaurant-login-password-input" />
+          <Input id="rpw" type="text" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} data-secret="on" required value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 bg-white" data-testid="restaurant-login-password-input" />
         </div>
         <Button type="submit" disabled={busy} className="w-full h-12 rounded-full bg-[var(--ink)] hover:bg-black" data-testid="restaurant-login-submit-button">
           {busy ? "Signing in…" : "Sign in"}

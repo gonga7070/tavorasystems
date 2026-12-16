@@ -38,7 +38,7 @@ export const LockedSignOut = ({ api, onSignOut, className = "flex items-center g
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           <form onSubmit={submit} className="space-y-4">
-            <Input type="password" inputMode="numeric" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} placeholder="Restaurant ID"
+            <Input type="text" inputMode="numeric" autoComplete="off" data-secret="on" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} placeholder="Restaurant ID"
               className="h-14 text-center font-mono-d text-2xl tracking-[0.4em]" data-testid="signout-lock-code-input" />
             <Button type="submit" disabled={busy || !code} className="w-full h-12 rounded-full bg-[var(--accent)] hover:bg-[#3d9a5d] text-white" data-testid="signout-lock-submit-button">{label}</Button>
           </form>
