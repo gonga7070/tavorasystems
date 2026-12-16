@@ -139,7 +139,12 @@ body.menu-dark .owner-switch[data-state="unchecked"] { background-color: rgba(25
 body.menu-dark .owner-switch[data-state="checked"] { background-color: var(--accent); }
 body.menu-dark .owner-switch > span { background-color: #ffffff; }
 
-#rotate-notice { display: none; }
 @media (orientation: portrait) and (pointer: coarse) {
-  #rotate-notice { display: grid; place-items: center; position: fixed; inset: 0; z-index: 2147483647; padding: 2rem; text-align: center; font-size: 1.125rem; font-weight: 600; background: #111113; color: #f4f4f5; }
+  html { overflow: hidden; }
+  body { position: fixed; top: 0; left: 100vw; width: 100vh; height: 100vw; transform: rotate(90deg); transform-origin: top left; overflow: auto; }
+  body .min-h-screen { min-height: 100vw; }
+  body .h-screen { height: 100vw; }
+  body .max-h-\[90vh\] { max-height: 90vw; }
+  body .max-h-\[88vh\] { max-height: 88vw; }
+  body .max-h-\[55vh\] { max-height: 55vw; }
 }
