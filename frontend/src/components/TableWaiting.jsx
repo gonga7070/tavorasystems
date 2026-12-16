@@ -1,4 +1,4 @@
-import { Clock } from "lucide-react";
+import { Clock, X } from "lucide-react";
 import { clock, price } from "@/lib/api";
 
 const Lines = ({ req, currency }) => (req.items?.length
@@ -11,7 +11,7 @@ const Lines = ({ req, currency }) => (req.items?.length
   ))
   : <div className="text-sm">{req.title}</div>);
 
-export const TableWaiting = ({ reqs, currency }) => {
+export const TableWaiting = ({ reqs, currency, onCancel }) => {
   if (!reqs.length) return null;
   return (
     <div className="rounded-3xl glass-panel p-5 mt-4 rise-in" data-testid="table-waiting">
@@ -28,6 +28,14 @@ export const TableWaiting = ({ reqs, currency }) => {
             </div>
             <Lines req={r} currency={currency} />
             {r.note && <div className="text-xs text-[var(--muted)] mt-1">Note: {r.note}</div>}
+            {r.cancel_requested
+              ? <div className="text-xs font-semibold text-red-600 mt-2" data-testid={`table-cancel-requested-${r.id}`}>Cancel requested. Waiting for staff to approve.</div>
+              : (
+                <button onClick={() => onCancel(r)} data-testid={`table-cancel-${r.id}`}
+                  className="mt-2 h-9 px-3 rounded-full border border-[var(--line)] text-xs font-semibold flex items-center gap-1 hover:text-red-600 hover:border-red-600 transition-colors">
+                  <X className="h-3 w-3" /> {r.type === "order" ? "Request to cancel" : "Cancel"}
+                </button>
+              )}
           </div>
         ))}
       </div>

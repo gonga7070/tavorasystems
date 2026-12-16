@@ -83,6 +83,15 @@ export const RequestBoard = ({ api, kind, tables, dark = false, currency, waiter
     }
   };
 
+  const keep = async (req) => {
+    try {
+      await api.post(`/staff/requests/${req.id}/keep`);
+      load();
+    } catch (err) {
+      toast.error(errMsg(err));
+    }
+  };
+
   const enableSound = () => {
     unlockAudio();
     setSound(true);
@@ -110,7 +119,7 @@ export const RequestBoard = ({ api, kind, tables, dark = false, currency, waiter
         </button>
       </div>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start" data-testid={`list-${scope}`}>
-        {shown.map((r) => <RequestCard key={r.id} req={r} waiter={r.waiter_name || waiterByTable[r.table_id]} onStatus={setStatus} dark={dark} currency={currency} />)}
+        {shown.map((r) => <RequestCard key={r.id} req={r} waiter={r.waiter_name || waiterByTable[r.table_id]} onStatus={setStatus} onKeep={keep} dark={dark} currency={currency} />)}
         {!shown.length && <div className="text-sm opacity-60 py-10" data-testid="request-board-empty">{waiter ? `Nothing here for ${waiter.name}.` : scope === "open" ? "Nothing waiting. All delivered." : scope === "in_progress" ? "No pending orders." : "Nothing here yet."}</div>}
       </div>
     </div>

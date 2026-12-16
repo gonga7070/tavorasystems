@@ -40,6 +40,16 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
   }, [loadWaiting, reqVersion]);
   useInterval(loadWaiting, 20000);
 
+  const cancel = async (req) => {
+    try {
+      const { data } = await api.post(`/staff/requests/${req.id}/cancel`);
+      toast.success(data.status === "cancelled" ? "Cancelled" : "Cancel request sent to the desk");
+      loadWaiting();
+    } catch (e) {
+      toast.error(errMsg(e));
+    }
+  };
+
   const send = async (body) => {
     if (!table) {
       toast.error("No table set. Please ask a member of staff.");
@@ -90,7 +100,7 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
         </div>
         <aside className="p-6 lg:pl-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain no-scrollbar" data-testid="orders-scroll">
           <Cart menu={available} currency={currency} cart={cart} setCart={setCart} onSendOrder={sendOrder} busy={busy} brand={brand} />
-          <TableWaiting reqs={waiting} currency={currency} />
+          <TableWaiting reqs={waiting} currency={currency} onCancel={cancel} />
         </aside>
       </div>
       <ServiceDialog type={service} onClose={() => setService(null)} onSend={send} busy={busy} brand={brand} />

@@ -774,6 +774,38 @@ async def update_request_status(req_id: str, body: StatusIn, p=Depends(require_s
     return req
 
 
+async def open_request(req_id: str, rid: str):
+    req = await db.requests.find_one({"id": req_id, "restaurant_id": rid}, REQ_FIELDS)
+    if not req:
+        raise HTTPException(404, "Request not found")
+    if req["status"] not in OPEN_STATUSES:
+        raise HTTPException(400, "This request is already closed.")
+    return req
+
+
+async def save_request(req: dict, change: dict):
+    await db.requests.update_one({"id": req["id"]}, change)
+    req = await db.requests.find_one({"id": req["id"]}, REQ_FIELDS)
+    await hub.broadcast(req["restaurant_id"], {"type": "request.updated", "request": req}, req["table_id"])
+    return req
+
+
+@api.post("/staff/requests/{req_id}/cancel")
+async def table_cancel_request(req_id: str, p=Depends(require_staff)):
+    req = await open_request(req_id, p["restaurant_id"])
+    t = iso()
+    if req["type"] == "order":
+        return await save_request(req, {"$set": {"cancel_requested": True, "updated_at": t}})
+    return await save_request(req, {"$set": {"status": "cancelled", "updated_at": t},
+                                    "$push": {"history": {"status": "cancelled", "at": t}}})
+
+
+@api.post("/staff/requests/{req_id}/keep")
+async def decline_cancel_request(req_id: str, p=Depends(require_staff)):
+    req = await open_request(req_id, p["restaurant_id"])
+    return await save_request(req, {"$set": {"cancel_requested": False, "updated_at": iso()}})
+
+
 REQUEST_LABELS = {"container": "Takeout container", "water": "Water", "condiments": "Condiments", "napkins": "Napkins", "cutlery": "Cutlery",
                   "waiter": "Call waiter", "bill": "Bill requested", "custom": "Custom request"}
 

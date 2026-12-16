@@ -39,7 +39,7 @@ const CancelButton = ({ req, onConfirm }) => (
   </AlertDialog>
 );
 
-export const RequestCard = ({ req, waiter, onStatus, dark, currency }) => {
+export const RequestCard = ({ req, waiter, onStatus, onKeep, dark, currency }) => {
   const meta = CATEGORIES[req.category] || CATEGORIES.custom;
   const st = STATUS[req.status];
   const bill = req.type === "bill";
@@ -71,6 +71,17 @@ export const RequestCard = ({ req, waiter, onStatus, dark, currency }) => {
         <span className="opacity-50 font-mono-d">#{req.id.slice(0, 6).toUpperCase()}</span>
         <span className={`px-2 py-0.5 border rounded-full font-semibold ${st.chip}`} data-testid={`request-status-${req.id}`}>{st.label}</span>
       </div>
+      {open && req.cancel_requested && (
+        <div className="mt-3 rounded-md border border-red-500 p-3" data-testid={`cancel-requested-${req.id}`}>
+          <div className="text-sm font-semibold text-red-600">Table asked to cancel this order</div>
+          <div className="flex gap-2 mt-2">
+            <button onClick={() => onStatus(req, "cancelled")} data-testid={`cancel-approve-${req.id}`}
+              className="flex-1 h-10 rounded-md bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors">Approve cancel</button>
+            <button onClick={() => onKeep(req)} data-testid={`cancel-decline-${req.id}`}
+              className="flex-1 h-10 rounded-md border border-current text-sm font-semibold opacity-70 hover:opacity-100 transition-opacity">Keep order</button>
+          </div>
+        </div>
+      )}
       {open && (
         <div className="flex gap-2 mt-3">
           <button onClick={() => onStatus(req, req.status === "in_progress" ? "pending" : "in_progress")} aria-pressed={req.status === "in_progress"} data-testid={`pending-${req.id}`}
