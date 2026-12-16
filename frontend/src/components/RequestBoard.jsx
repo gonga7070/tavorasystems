@@ -8,7 +8,7 @@ import { chime, unlockAudio, audioReady } from "@/lib/sound";
 import { CATEGORIES } from "@/lib/requestMeta";
 import { RequestCard } from "./RequestCard";
 
-const SCOPES = [["open", "Waiting"], ["in_progress", "Pending"], ["completed", "Delivered"]];
+const SCOPES = [["open", "Waiting"], ["in_progress", "Pending"], ["completed", "Delivered"], ["cancelled", "Cancelled"]];
 
 const Filters = ({ tables, table, setTable, category, setCategory, waiters, waiter, setWaiter, dark }) => {
   const cls = dark ? "bg-white/5 border-white/10 text-white" : "bg-white";
