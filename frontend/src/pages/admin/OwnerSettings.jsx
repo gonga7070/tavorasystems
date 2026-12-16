@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { toast } from "sonner";
-import { Sun, Moon, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -16,19 +16,6 @@ const Card = ({ title, desc, children }) => (
     </div>
     {children}
   </div>
-);
-
-const Appearance = ({ theme, setTheme }) => (
-  <Card title="Appearance" desc="Only changes how the owner console looks for you.">
-    <div className="grid grid-cols-2 gap-3 max-w-md">
-      {[["light", "Light mode", Sun], ["dark", "Dark mode", Moon]].map(([k, l, Icon]) => (
-        <button key={k} onClick={() => setTheme(k)} data-testid={`owner-theme-${k}`}
-          className={`h-20 rounded-xl border-2 flex flex-col items-center justify-center gap-1.5 font-semibold transition-colors ${theme === k ? "border-[var(--accent)]" : "border-[var(--line)]"}`}>
-          <Icon className="h-5 w-5" /> {l}
-        </button>
-      ))}
-    </div>
-  </Card>
 );
 
 const Profile = ({ admin, setAdmin }) => {
@@ -102,14 +89,13 @@ const SignIn = () => {
 };
 
 export default function OwnerSettings() {
-  const { admin, setAdmin, theme, setTheme } = useOutletContext();
+  const { admin, setAdmin } = useOutletContext();
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
         <div className="text-xs uppercase tracking-[0.2em] text-[var(--accent)] font-semibold">Owner console</div>
         <h1 className="font-semibold text-4xl mt-2">Settings</h1>
       </div>
-      <Appearance theme={theme} setTheme={setTheme} />
       <Profile admin={admin} setAdmin={setAdmin} />
       <SignIn />
     </div>

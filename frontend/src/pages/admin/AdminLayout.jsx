@@ -67,7 +67,7 @@ export default function AdminLayout() {
           <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")} className="h-10 w-10 shrink-0 rounded-full border border-[var(--line)] grid place-items-center hover:text-[var(--accent)]" aria-label="Toggle light or dark mode" data-testid="admin-theme-toggle">{theme === "dark" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}</button>
           <Link to="/" className="flex items-center gap-2 text-sm hover:text-[var(--accent)]" data-testid="home-button"><Home className="h-4 w-4" /> Home</Link>
         </div>
-        <main className="p-5 sm:p-8 lg:p-10 max-w-[1400px]"><Outlet context={{ admin, setAdmin, theme, setTheme }} /></main>
+        <main className="p-5 sm:p-8 lg:p-10 max-w-[1400px]"><Outlet context={{ admin, setAdmin }} /></main>
       </div>
     </div>
   );
