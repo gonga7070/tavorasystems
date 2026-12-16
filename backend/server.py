@@ -25,14 +25,14 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
 JWT_SECRET = None
-APP_NAME = os.environ.get("APP_NAME", "akron")
+APP_NAME = os.environ.get("APP_NAME", "tavora")
 STORAGE_BASE = (os.environ.get("INTEGRATION_PROXY_URL") or "").strip() or "https://integrations.emergentagent.com"
 STORAGE_URL = STORAGE_BASE.rstrip("/") + "/objstore/api/v1/storage"
 
 logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("akron")
+logger = logging.getLogger("tavora")
 
-app = FastAPI(title="Akron Platform")
+app = FastAPI(title="Tavora Systems")
 api = APIRouter(prefix="/api")
 bearer = HTTPBearer(auto_error=False)
 
@@ -830,7 +830,7 @@ async def insert_request(rid: str, table: dict, body: ServiceRequestIn, source: 
 
 @api.get("/")
 async def root():
-    return {"service": "akron-platform", "ok": True}
+    return {"service": "tavora-systems", "ok": True}
 
 
 # ---------- WebSocket ----------

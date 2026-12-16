@@ -32,7 +32,8 @@ def get_engine():
     if direct and pooler:
         user, host, port = f"postgres.{direct.group(1)}", pooler, 6543
     return create_async_engine(
-        URL.create("postgresql+asyncpg", username=user, password=unquote(password), host=host, port=int(port), database=name),
+        URL.create("postgresql+asyncpg", username=user, password=unquote(password), host=host, port=int(port), database=name,
+                   query={"prepared_statement_cache_size": "0"}),
         pool_size=10,
         max_overflow=5,
         pool_timeout=30,

@@ -16,7 +16,7 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-[var(--paper)] grid place-items-center p-6">
       <div className="w-full max-w-3xl">
-        <h1 className="font-semibold text-3xl">Akron Platform</h1>
+        <h1 className="font-semibold text-3xl">Tavora Systems</h1>
         <p className="text-[var(--muted)] mt-1">Restaurant service requests</p>
         <div className="mt-8 grid md:grid-cols-2 gap-4">
           {entries.map((e) => (
