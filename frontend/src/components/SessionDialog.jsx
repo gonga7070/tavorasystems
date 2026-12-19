@@ -13,16 +13,18 @@ const ModePick = ({ mode, setMode }) => (
   </div>
 );
 
-export const SessionDialog = ({ open, session, tableNumber, busy, brand, onStart, onSave, onClose }) => {
+export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, onStart, onSave, onClose }) => {
+  const [session, setSession] = useState(live);
   const [count, setCount] = useState(2);
   const [mode, setMode] = useState("person");
   const [people, setPeople] = useState([]);
   useEffect(() => {
     if (!open) return;
-    setMode(session?.mode || "person");
-    setPeople(session?.people || []);
+    setSession(live);
+    setMode(live?.mode || "person");
+    setPeople(live?.people || []);
     setCount(2);
-  }, [open, session]);
+  }, [open, live]);
   const rename = (idx, name) => setPeople(people.map((p, i) => (i === idx ? { ...p, name: name.slice(0, 40) } : p)));
   const valid = people.every((p) => p.name.trim());
 
