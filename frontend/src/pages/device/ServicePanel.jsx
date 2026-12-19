@@ -35,7 +35,7 @@ const OrderReceipt = ({ open, onClose, lines, total, note, currency, brand, busy
             {people.map((p) => {
               const on = who.includes(p.id);
               return (
-                <button key={p.id} type="button" onClick={() => setWho(on ? who.filter((x) => x !== p.id) : [...who, p.id])} aria-pressed={on} style={{ "--tint": brand }}
+                <button key={p.id} type="button" onClick={() => setWho(on ? [] : [p.id])} aria-pressed={on} style={{ "--tint": brand }}
                   data-testid={`order-who-${p.id}`} className={`h-11 px-4 rounded-full text-sm font-semibold transition-colors ${on ? "glass-tint" : "glass opacity-70"}`}>{p.name}</button>
               );
             })}

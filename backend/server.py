@@ -857,7 +857,7 @@ REQUEST_LABELS = {"container": "Takeout container", "water": "Water", "condiment
 
 class StaffRequestIn(ServiceRequestIn):
     table_id: str
-    person_ids: List[str] = []
+    person_ids: List[str] = Field(default=[], max_length=1)
 
 
 class SessionIn(BaseModel):
@@ -917,7 +917,7 @@ async def update_session(sid: str, body: SessionUpdateIn, p=Depends(require_staf
 
 
 class OrderPeopleIn(BaseModel):
-    person_ids: List[str]
+    person_ids: List[str] = Field(max_length=1)
 
 
 @api.put("/staff/requests/{req_id}/people")

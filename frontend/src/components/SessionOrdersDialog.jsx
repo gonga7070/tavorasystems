@@ -9,7 +9,7 @@ export const SessionOrdersDialog = ({ session, busy, brand, onSave, onClose }) =
   }, [session]);
   if (!session) return null;
   const here = new Set(session.people.map((p) => p.id));
-  const toggle = (oid, pid) => setPicked({ ...picked, [oid]: picked[oid].includes(pid) ? picked[oid].filter((x) => x !== pid) : [...picked[oid], pid] });
+  const toggle = (oid, pid) => setPicked({ ...picked, [oid]: picked[oid].includes(pid) ? [] : [pid] });
   const changed = session.orders.filter((o) => {
     const was = (o.people || []).map((p) => p.id).filter((id) => here.has(id)).sort().join();
     return was !== [...(picked[o.id] || [])].filter((id) => here.has(id)).sort().join();
@@ -20,7 +20,7 @@ export const SessionOrdersDialog = ({ session, busy, brand, onSave, onClose }) =
       <DialogContent className="kiosk sm:max-w-lg rounded-3xl p-7 max-h-[90vh] overflow-y-auto" style={{ "--tint": brand }} data-testid="session-orders-dialog">
         <DialogHeader>
           <DialogTitle className="text-3xl font-semibold">Edit orders</DialogTitle>
-          <DialogDescription>Table {session.table_number}. Tap names to choose who each order belongs to. No name means the whole table.</DialogDescription>
+          <DialogDescription>Table {session.table_number}. Tap a name to choose who each order belongs to. No name means the whole table.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           {session.orders.map((o) => (
