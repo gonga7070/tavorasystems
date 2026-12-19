@@ -9,7 +9,7 @@ const day = (iso) => new Date(iso).toLocaleDateString([], { weekday: "short", mo
 const Order = ({ o, person, currency }) => {
   const others = (o.people || []).filter((p) => p.id !== person?.id).map((p) => p.name);
   return (
-    <div className="text-sm" data-testid={`session-order-${o.id}`}>
+    <div className={`text-sm ${["pending", "accepted", "in_progress"].includes(o.status) ? "bg-emerald-100 text-emerald-950 rounded-md px-2 py-1 -mx-2" : ""}`} data-testid={`session-order-${o.id}`}>
       <div className="flex justify-between gap-2 text-xs opacity-60">
         <span>{clock(o.created_at)}{others.length > 0 && ` · with ${others.join(", ")}`}</span>
         <span className={o.status === "cancelled" ? "text-red-600 font-semibold opacity-100" : ""}>{STATUS[o.status]?.label}</span>
