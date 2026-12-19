@@ -63,7 +63,7 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
           {session && <button type="button" onClick={onClose} className="h-14 rounded-2xl glass font-semibold" data-testid="session-cancel">Back</button>}
           <button type="button" disabled={busy || (session && !valid)} data-testid="session-submit"
             onClick={() => (session ? onSave({ mode, people: people.map((p) => ({ id: p.id, name: p.name.trim() })) }) : onStart({ mode, people_count: count }))}
-            className="h-14 rounded-2xl glass-tint text-lg font-semibold disabled:opacity-50">{session ? "Save" : "Start"}</button>
+            className="h-14 rounded-2xl glass-tint text-lg font-semibold disabled:opacity-50">Save</button>
         </div>
       </DialogContent>
     </Dialog>

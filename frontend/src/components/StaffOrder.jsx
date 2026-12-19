@@ -28,11 +28,11 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
     if (!tableId) return;
     api.get("/staff/sessions/current", { params: { table_id: tableId } }).then(({ data }) => setSession(data || null)).catch(() => {});
   }, [api, tableId]);
-  const saveSession = async (call) => {
+  const saveSession = async (call, thenNames = false) => {
     setSessionBusy(true);
     try {
       setSession((await call()).data);
-      setPeopleOpen(false);
+      setPeopleOpen(thenNames);
     } catch (e) {
       toast.error(errMsg(e));
     } finally {
@@ -134,7 +134,7 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
       <ServiceDialog type={service} onClose={() => setService(null)} onSend={send} busy={busy} brand={brand} />
       <SessionDialog open={!!table && (session === null || peopleOpen)} session={session} tableNumber={table?.number} busy={sessionBusy} brand={brand}
         onClose={() => setPeopleOpen(false)}
-        onStart={(body) => saveSession(() => api.post("/staff/sessions", { ...body, table_id: tableId }))}
+        onStart={(body) => saveSession(() => api.post("/staff/sessions", { ...body, table_id: tableId }), true)}
         onSave={(body) => saveSession(() => api.put(`/staff/sessions/${session.id}`, body))} />
       <TableLockDialog open={lockOpen} onOpenChange={setLockOpen} api={api} tables={tables} current={tableId} onPicked={setTableId} />
     </div>
