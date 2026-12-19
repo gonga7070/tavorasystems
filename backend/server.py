@@ -916,6 +916,20 @@ async def update_session(sid: str, body: SessionUpdateIn, p=Depends(require_staf
     return await db.sessions.find_one({"id": sid}, REQ_FIELDS)
 
 
+class OrderPeopleIn(BaseModel):
+    person_ids: List[str]
+
+
+@api.put("/staff/requests/{req_id}/people")
+async def set_order_people(req_id: str, body: OrderPeopleIn, p=Depends(require_staff)):
+    rid = p["restaurant_id"]
+    req = await db.requests.find_one({"id": req_id, "restaurant_id": rid}, REQ_FIELDS)
+    session = req and await db.sessions.find_one({"id": req.get("session_id"), "restaurant_id": rid})
+    if not session:
+        raise HTTPException(404, "Order not found in a session")
+    return await save_request(req, {"$set": {"people": [x for x in session["people"] if x["id"] in body.person_ids], "updated_at": iso()}})
+
+
 class SessionEndIn(BaseModel):
     table_id: str
 
