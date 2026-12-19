@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Minus, Plus, X } from "lucide-react";
+import { Minus, Pencil, Plus, X } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
@@ -14,7 +14,7 @@ const ModePick = ({ mode, setMode }) => (
   </div>
 );
 
-export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, onStart, onSave, onClose, allowRemove = false }) => {
+export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, onStart, onSave, onClose, allowRemove = false, onEditOrders = null }) => {
   const [session, setSession] = useState(live);
   const [count, setCount] = useState(2);
   const [mode, setMode] = useState("person");
@@ -59,6 +59,10 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
             <button type="button" onClick={() => setPeople([...people, { id: "", name: `Person ${people.length + 1}` }])} disabled={people.length >= 30} data-testid="session-add-person"
               className="w-full h-12 rounded-xl glass text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50"><Plus className="h-4 w-4" /> Add person</button>
           </div>
+        )}
+        {session && onEditOrders && (
+          <button type="button" onClick={onEditOrders} data-testid="session-edit-orders"
+            className="w-full h-12 rounded-xl glass text-sm font-semibold flex items-center justify-center gap-2"><Pencil className="h-4 w-4" /> Edit order</button>
         )}
         <ModePick mode={mode} setMode={setMode} />
         <div className={`grid gap-3 mt-2 ${session ? "grid-cols-[1fr_2fr]" : ""}`}>

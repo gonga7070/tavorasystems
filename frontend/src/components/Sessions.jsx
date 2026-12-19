@@ -42,7 +42,7 @@ const Group = ({ title, orders, person, currency, testid }) => (
   </div>
 );
 
-const SessionCard = ({ s, currency, dark, onEdit, onEditOrders }) => {
+const SessionCard = ({ s, currency, dark, onEdit }) => {
   const here = new Set(s.people.map((p) => p.id));
   const loose = (o) => !(o.people || []).some((p) => here.has(p.id));
   return (
@@ -53,12 +53,6 @@ const SessionCard = ({ s, currency, dark, onEdit, onEditOrders }) => {
         className="ml-auto h-9 px-3 rounded-full border border-current/25 text-xs font-semibold flex items-center gap-1.5 opacity-80 hover:opacity-100 transition-opacity">
         <Pencil className="h-3.5 w-3.5" /> Edit
       </button>
-      {s.mode === "person" && s.orders.length > 0 && (
-        <button onClick={() => onEditOrders(s)} data-testid={`session-edit-orders-${s.id}`}
-          className="h-9 px-3 rounded-full border border-current/25 text-xs font-semibold flex items-center gap-1.5 opacity-80 hover:opacity-100 transition-opacity whitespace-nowrap">
-          <Pencil className="h-3.5 w-3.5" /> Edit order
-        </button>
-      )}
       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${s.ended_at ? "opacity-60 border-current/30" : "bg-emerald-100 text-emerald-800 border-emerald-300"}`} data-testid={`session-state-${s.id}`}>{s.ended_at ? "Ended" : "Open"}</span>
     </div>
     <div className="text-xs opacity-60 mt-2" data-testid={`session-time-${s.id}`}>
@@ -140,10 +134,11 @@ export const Sessions = ({ api, currency, dark, brand }) => {
       </div>
       {!shown.length && <div className="text-sm opacity-60 py-10" data-testid="sessions-empty">{rows.length ? "No sessions here." : "No sessions yet. A session starts when a table menu is turned on."}</div>}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start" data-testid="sessions-list">
-        {shown.map((s) => <SessionCard key={s.id} s={s} currency={currency} dark={dark} onEdit={setEditing} onEditOrders={setOrdersOf} />)}
+        {shown.map((s) => <SessionCard key={s.id} s={s} currency={currency} dark={dark} onEdit={setEditing} />)}
       </div>
       <SessionOrdersDialog session={ordersOf} busy={busy} brand={brand} onSave={saveOrders} onClose={() => setOrdersOf(null)} />
-      <SessionDialog open={!!editing} session={editing} busy={busy} brand={brand} allowRemove onSave={save} onClose={() => setEditing(null)} />
+      <SessionDialog open={!!editing} session={editing} busy={busy} brand={brand} allowRemove onSave={save} onClose={() => setEditing(null)}
+        onEditOrders={editing?.mode === "person" && editing.orders.length > 0 ? () => { setOrdersOf(editing); setEditing(null); } : null} />
     </div>
   );
 };
