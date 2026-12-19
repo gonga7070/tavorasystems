@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { errMsg } from "@/lib/api";
 
-export const TableLockDialog = ({ open, onOpenChange, api, tables, onPicked }) => {
+export const TableLockDialog = ({ open, onOpenChange, api, tables, onPicked, current }) => {
+  const [at, setAt] = useState(0);
   const [code, setCode] = useState("");
   const [unlocked, setUnlocked] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -15,7 +17,9 @@ export const TableLockDialog = ({ open, onOpenChange, api, tables, onPicked }) =
     if (open) {
       setCode("");
       setUnlocked(false);
+      setAt(Math.max(0, sorted.findIndex((t) => t.id === current)));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const pick = (t) => {
@@ -51,14 +55,18 @@ export const TableLockDialog = ({ open, onOpenChange, api, tables, onPicked }) =
             <Button type="submit" disabled={busy || !code} className="w-full h-12 rounded-full bg-[var(--accent)] hover:bg-[#3d9a5d] text-white" data-testid="table-lock-submit-button">Unlock</Button>
           </form>
         ) : (
-          <div className="grid grid-cols-4 gap-3 max-h-[55vh] overflow-y-auto">
-            {sorted.map((t) => (
-              <button key={t.id} onClick={() => pick(t)} data-testid={`pick-table-${t.number}`}
-                className="h-16 rounded-xl border border-[var(--line)] bg-white text-xl font-semibold active:scale-95 transition-transform hover:border-[var(--accent)]">
-                {t.number}
-              </button>
-            ))}
-            {!sorted.length && <p className="col-span-4 text-sm text-[var(--muted)]">No tables yet. Ask your platform provider to add them.</p>}
+          <div className="space-y-5">
+            {sorted.length > 0 && (
+              <div className="flex items-center justify-center gap-6 py-2">
+                <button type="button" onClick={() => setAt((at - 1 + sorted.length) % sorted.length)} aria-label="Previous table" data-testid="pick-table-minus"
+                  className="h-14 w-14 rounded-full border border-[var(--line)] bg-white grid place-items-center active:scale-95 transition-transform"><Minus className="h-5 w-5" /></button>
+                <span className="w-24 text-center"><span className="block text-xs text-[var(--muted)]">Table</span><span className="text-5xl font-semibold tabular-nums" data-testid="pick-table-number">{sorted[at]?.number}</span></span>
+                <button type="button" onClick={() => setAt((at + 1) % sorted.length)} aria-label="Next table" data-testid="pick-table-plus"
+                  className="h-14 w-14 rounded-full border border-[var(--line)] bg-white grid place-items-center active:scale-95 transition-transform"><Plus className="h-5 w-5" /></button>
+              </div>
+            )}
+            {sorted.length > 0 && <Button type="button" onClick={() => pick(sorted[at])} className="w-full h-12 rounded-full bg-[var(--accent)] hover:bg-[#3d9a5d] text-white" data-testid="pick-table-save">Save</Button>}
+            {!sorted.length && <p className="text-sm text-[var(--muted)]">No tables yet. Ask your platform provider to add them.</p>}
           </div>
         )}
       </DialogContent>

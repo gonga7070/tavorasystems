@@ -43,9 +43,9 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
         </DialogHeader>
         {!session && tables.length > 1 && (
           <div className="flex items-center justify-center gap-6 py-2" data-testid="session-table">
-            <button type="button" onClick={() => setTableAt(Math.max(0, tableAt - 1))} className="h-14 w-14 rounded-full glass grid place-items-center" aria-label="Previous table" data-testid="session-table-minus"><Minus className="h-5 w-5" /></button>
+            <button type="button" onClick={() => setTableAt((tableAt - 1 + tables.length) % tables.length)} className="h-14 w-14 rounded-full glass grid place-items-center" aria-label="Previous table" data-testid="session-table-minus"><Minus className="h-5 w-5" /></button>
             <span className="w-24 text-center"><span className="block text-xs opacity-60">Table</span><span className="text-5xl font-semibold tabular-nums" data-testid="session-table-number">{tables[tableAt]?.number}</span></span>
-            <button type="button" onClick={() => setTableAt(Math.min(tables.length - 1, tableAt + 1))} className="h-14 w-14 rounded-full glass grid place-items-center" aria-label="Next table" data-testid="session-table-plus"><Plus className="h-5 w-5" /></button>
+            <button type="button" onClick={() => setTableAt((tableAt + 1) % tables.length)} className="h-14 w-14 rounded-full glass grid place-items-center" aria-label="Next table" data-testid="session-table-plus"><Plus className="h-5 w-5" /></button>
           </div>
         )}
         {!session && (
