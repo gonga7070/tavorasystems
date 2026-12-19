@@ -66,8 +66,11 @@ const SessionCard = ({ s, currency, dark }) => (
   </div>
 );
 
+const FILTERS = [["all", "All"], ["active", "Active"], ["inactive", "Inactive"]];
+
 export const Sessions = ({ api, currency, dark }) => {
   const [rows, setRows] = useState(null);
+  const [show, setShow] = useState("all");
   const load = useCallback(async () => {
     try {
       setRows((await api.get("/staff/sessions")).data);
@@ -81,10 +84,19 @@ export const Sessions = ({ api, currency, dark }) => {
   useInterval(load, 15000);
 
   if (!rows) return <div className="text-sm opacity-60 py-10">Loading…</div>;
-  if (!rows.length) return <div className="text-sm opacity-60 py-10" data-testid="sessions-empty">No sessions yet. A session starts when a table menu is turned on.</div>;
+  const shown = rows.filter((s) => show === "all" || (show === "active") === !s.ended_at);
   return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start" data-testid="sessions-list">
-      {rows.map((s) => <SessionCard key={s.id} s={s} currency={currency} dark={dark} />)}
+    <div className="space-y-5">
+      <div className={`flex w-fit rounded-full p-1 border ${dark ? "border-white/10 bg-black/30" : "border-[var(--line)] bg-[#ececee]"}`} data-testid="sessions-filter">
+        {FILTERS.map(([k, l]) => (
+          <button key={k} onClick={() => setShow(k)} aria-pressed={show === k} data-testid={`sessions-filter-${k}`}
+            className={`px-4 h-9 rounded-full text-sm font-medium transition-colors ${show === k ? (dark ? "bg-[#3a3a40] text-white font-semibold ring-1 ring-white/10" : "bg-white text-[#18181b] font-semibold ring-1 ring-black/10") : (dark ? "text-stone-400 hover:text-white" : "text-[var(--muted)] hover:text-[#18181b]")}`}>{l}</button>
+        ))}
+      </div>
+      {!shown.length && <div className="text-sm opacity-60 py-10" data-testid="sessions-empty">{rows.length ? "No sessions here." : "No sessions yet. A session starts when a table menu is turned on."}</div>}
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start" data-testid="sessions-list">
+        {shown.map((s) => <SessionCard key={s.id} s={s} currency={currency} dark={dark} />)}
+      </div>
     </div>
   );
 };
