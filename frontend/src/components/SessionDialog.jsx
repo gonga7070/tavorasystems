@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Minus, Plus, X } from "lucide-react";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 const MODES = [["person", "Order by person"], ["together", "Order all together"]];
@@ -18,6 +19,7 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
   const [count, setCount] = useState(2);
   const [mode, setMode] = useState("person");
   const [people, setPeople] = useState([]);
+  const [ask, setAsk] = useState(null);
   useEffect(() => {
     if (!open) return;
     setSession(live);
@@ -50,7 +52,7 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
                 <input value={p.name} onChange={(e) => rename(i, e.target.value)} autoComplete="off" data-testid={`session-person-${i}`}
                   className="flex-1 min-w-0 h-12 rounded-xl glass px-4 outline-none focus:ring-2 focus:ring-[color:var(--tint)]/40" />
                 {(!p.id || (allowRemove && people.length > 1)) && (
-                  <button type="button" onClick={() => setPeople(people.filter((_, x) => x !== i))} aria-label="Remove" className="h-12 w-12 rounded-xl glass grid place-items-center" data-testid={`session-person-remove-${i}`}><X className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setAsk(i)} aria-label="Remove" className="h-12 w-12 rounded-xl glass grid place-items-center" data-testid={`session-person-remove-${i}`}><X className="h-4 w-4" /></button>
                 )}
               </div>
             ))}
@@ -66,6 +68,8 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
             className="h-14 rounded-2xl glass-tint text-lg font-semibold disabled:opacity-50">Save</button>
         </div>
       </DialogContent>
+      <ConfirmDialog open={ask !== null} onOpenChange={(o) => !o && setAsk(null)} onConfirm={() => setPeople(people.filter((_, x) => x !== ask))} testid="session-remove-confirm"
+        title={`Remove ${people[ask]?.name || "this person"}?`} confirmLabel="Remove" description="Their orders stay in the session under Whole table." />
     </Dialog>
   );
 };
