@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BellRing, KeyRound, Users } from "lucide-react";
 import { SessionDialog } from "./SessionDialog";
+import { LockedSignOut } from "./LockedSignOut";
 import { errMsg } from "@/lib/api";
 import { TableLockDialog } from "./TableLockDialog";
 import { MenuGrid } from "@/pages/device/MenuGrid";
@@ -113,10 +114,10 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
           <KeyRound className="h-4 w-4" /> {table ? "Change table" : "Set table"}
         </button>
         {session && (
-          <button onClick={() => setPeopleOpen(true)} data-testid="session-people-button"
-            className="h-11 px-4 rounded-full glass text-sm font-medium flex items-center gap-2">
-            <Users className="h-4 w-4" /> {session.people.length} {session.people.length === 1 ? "person" : "people"}
-          </button>
+          <LockedSignOut api={api} onSignOut={() => setPeopleOpen(true)} Icon={Users} testid="session-people-button"
+            label={`${session.people.length} ${session.people.length === 1 ? "person" : "people"}`}
+            description="Enter the Restaurant ID to change the people at this table."
+            className="h-11 px-4 rounded-full glass text-sm font-medium flex items-center gap-2" />
         )}
         <button onClick={() => send({ type: "waiter" })} disabled={busy} data-testid="request-waiter-button"
           className="h-11 px-5 rounded-full glass-ink glass-green font-semibold flex items-center gap-2 disabled:opacity-50">

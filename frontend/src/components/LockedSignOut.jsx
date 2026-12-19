@@ -18,6 +18,7 @@ export const LockedSignOut = ({ api, onSignOut, className = "flex items-center g
     try {
       await api.post("/staff/verify-code", { restaurant_code: code });
       toast.dismiss();
+      setOpen(false);
       onSignOut();
     } catch (err) {
       toast.error(errMsg(err));
