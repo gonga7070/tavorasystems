@@ -7,7 +7,7 @@ import { Stepper } from "./MenuGrid";
 
 const TILES = ["water", "napkins", "cutlery", "condiments", "waiter", "custom"];
 
-const OrderReceipt = ({ open, onClose, lines, total, note, currency, brand, busy, onRequest }) => (
+const OrderReceipt = ({ open, onClose, lines, total, note, currency, brand, busy, onRequest, people, who, setWho }) => (
   <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
     <DialogContent className="kiosk sm:max-w-md rounded-3xl p-7" data-testid="order-receipt-dialog">
       <DialogHeader>
@@ -28,9 +28,23 @@ const OrderReceipt = ({ open, onClose, lines, total, note, currency, brand, busy
         <span className="font-semibold">Total</span>
         <span className="text-2xl font-semibold tabular-nums" data-testid="order-receipt-total">{money(total, currency)}</span>
       </div>
+      {people && (
+        <div data-testid="order-who">
+          <div className="font-semibold mb-2">Who is ordering?</div>
+          <div className="flex flex-wrap gap-2">
+            {people.map((p) => {
+              const on = who.includes(p.id);
+              return (
+                <button key={p.id} type="button" onClick={() => setWho(on ? who.filter((x) => x !== p.id) : [...who, p.id])} aria-pressed={on} style={{ "--tint": brand }}
+                  data-testid={`order-who-${p.id}`} className={`h-11 px-4 rounded-full text-sm font-semibold transition-colors ${on ? "glass-tint" : "glass opacity-70"}`}>{p.name}</button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-[1fr_2fr] gap-3 mt-2">
         <button onClick={onClose} className="h-14 rounded-2xl glass font-semibold" data-testid="order-receipt-back-button">Back</button>
-        <button onClick={onRequest} disabled={busy} style={{ "--tint": brand }} data-testid="order-receipt-request-button"
+        <button onClick={onRequest} disabled={busy || (people && !who.length)} style={{ "--tint": brand }} data-testid="order-receipt-request-button"
           className="h-14 rounded-2xl glass-tint text-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50">
           <Send className="h-5 w-5" /> {busy ? "Sending…" : "Request"}
         </button>
@@ -39,8 +53,9 @@ const OrderReceipt = ({ open, onClose, lines, total, note, currency, brand, busy
   </Dialog>
 );
 
-export const Cart = ({ menu, currency, cart, setCart, onSendOrder, busy, brand }) => {
+export const Cart = ({ menu, currency, cart, setCart, onSendOrder, busy, brand, people }) => {
   const [note, setNote] = useState("");
+  const [who, setWho] = useState([]);
   const [review, setReview] = useState(false);
   const lines = Object.entries(cart).filter(([, q]) => q > 0).map(([id, q]) => ({ item: menu.items.find((i) => i.id === id), q })).filter((l) => l.item && !l.item.sold_out);
   const total = lines.reduce((s, l) => s + l.item.price * l.q, 0);
@@ -64,12 +79,12 @@ export const Cart = ({ menu, currency, cart, setCart, onSendOrder, busy, brand }
       <input value={note} onChange={(e) => setNote(e.target.value.slice(0, 300))} placeholder="Add a note (allergies, no ice…)"
         className="mt-4 w-full h-12 rounded-xl glass px-4 outline-none focus:ring-2 focus:ring-[color:var(--tint)]/40" data-testid="cart-note-input" />
       <div className="flex justify-between mt-4 text-sm text-[var(--muted)]"><span>Items</span><span className="font-semibold text-[var(--ink)]" data-testid="cart-total">{lines.reduce((s, l) => s + l.q, 0)} · {money(total, currency)}</span></div>
-      <button onClick={() => setReview(true)} disabled={busy} data-testid="send-order-button" style={{ "--tint": brand }}
+      <button onClick={() => { setWho([]); setReview(true); }} disabled={busy} data-testid="send-order-button" style={{ "--tint": brand }}
         className="mt-4 w-full h-16 rounded-2xl glass-tint text-lg font-semibold flex items-center justify-center gap-2 disabled:opacity-50">
         <Send className="h-5 w-5" /> Request
       </button>
-      <OrderReceipt open={review} onClose={() => setReview(false)} lines={lines} total={total} note={note} currency={currency} brand={brand} busy={busy}
-        onRequest={async () => { if (await onSendOrder(note)) { setNote(""); setReview(false); } }} />
+      <OrderReceipt open={review} onClose={() => setReview(false)} lines={lines} total={total} note={note} currency={currency} brand={brand} busy={busy} people={people} who={who} setWho={setWho}
+        onRequest={async () => { if (await onSendOrder(note, who)) { setNote(""); setReview(false); } }} />
     </div>
   );
 };

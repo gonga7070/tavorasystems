@@ -28,7 +28,7 @@ from models import metadata  # noqa: E402
 
 from database import get_engine  # noqa: E402
 
-config.set_main_option("sqlalchemy.url", get_engine().url.set(drivername="postgresql+psycopg2").render_as_string(hide_password=False).replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", get_engine().url.set(drivername="postgresql+psycopg2", query={}).render_as_string(hide_password=False).replace("%", "%%"))
 target_metadata = metadata
 
 # other values from the config, defined by the needs of env.py,

@@ -496,7 +496,7 @@ async def delete_restaurant(rid: str, body: DeleteRestaurantIn, p=Depends(requir
     if body.restaurant_code.strip() != r["code"]:
         raise HTTPException(400, "Restaurant ID does not match. Nothing was deleted.")
     await hub.kick(rid)
-    for coll in ("categories", "menu_items", "tables", "requests", "waiters"):
+    for coll in ("categories", "menu_items", "tables", "requests", "waiters", "sessions"):
         await db[coll].delete_many({"restaurant_id": rid})
     await db.restaurants.delete_one({"id": rid})
     return {"ok": True}
@@ -856,6 +856,80 @@ REQUEST_LABELS = {"container": "Takeout container", "water": "Water", "condiment
 
 class StaffRequestIn(ServiceRequestIn):
     table_id: str
+    person_ids: List[str] = []
+
+
+class SessionIn(BaseModel):
+    table_id: str
+    mode: Literal["person", "together"]
+    people_count: int = Field(ge=1, le=30)
+
+
+class PersonIn(BaseModel):
+    id: str = ""
+    name: str = Field(min_length=1, max_length=40)
+
+
+class SessionUpdateIn(BaseModel):
+    mode: Literal["person", "together"]
+    people: List[PersonIn] = Field(min_length=1, max_length=30)
+
+
+async def close_sessions(rid: str, table_id: str):
+    await db.sessions.update_many({"restaurant_id": rid, "table_id": table_id, "ended_at": None}, {"$set": {"ended_at": iso()}})
+
+
+@api.get("/staff/sessions/current")
+async def current_session(table_id: str, p=Depends(require_staff)):
+    return await db.sessions.find_one({"restaurant_id": p["restaurant_id"], "table_id": table_id, "ended_at": None}, REQ_FIELDS)
+
+
+@api.post("/staff/sessions")
+async def start_session(body: SessionIn, p=Depends(require_staff)):
+    rid = p["restaurant_id"]
+    table = await db.tables.find_one({"id": body.table_id, "restaurant_id": rid}, NO_ID)
+    if not table:
+        raise HTTPException(400, "Choose a table of this restaurant.")
+    await close_sessions(rid, table["id"])
+    doc = {"id": new_id(), "restaurant_id": rid, "table_id": table["id"], "table_number": table["number"], "mode": body.mode,
+           "people": [{"id": new_id(), "name": f"Person {n + 1}"} for n in range(body.people_count)],
+           "started_at": iso(), "ended_at": None}
+    await db.sessions.insert_one({**doc, "expires_at": now() + timedelta(days=HISTORY_KEEP_DAYS)})
+    await hub.broadcast(rid, {"type": "session.updated"})
+    return doc
+
+
+@api.put("/staff/sessions/{sid}")
+async def update_session(sid: str, body: SessionUpdateIn, p=Depends(require_staff)):
+    rid = p["restaurant_id"]
+    if not await db.sessions.find_one({"id": sid, "restaurant_id": rid, "ended_at": None}):
+        raise HTTPException(404, "Session not found")
+    people = [{"id": x.id or new_id(), "name": x.name.strip()} for x in body.people]
+    await db.sessions.update_one({"id": sid}, {"$set": {"mode": body.mode, "people": people}})
+    await hub.broadcast(rid, {"type": "session.updated"})
+    return await db.sessions.find_one({"id": sid}, REQ_FIELDS)
+
+
+class SessionEndIn(BaseModel):
+    table_id: str
+
+
+@api.post("/staff/sessions/end")
+async def end_session(body: SessionEndIn, p=Depends(require_staff)):
+    await close_sessions(p["restaurant_id"], body.table_id)
+    await hub.broadcast(p["restaurant_id"], {"type": "session.updated"})
+    return {"ok": True}
+
+
+@api.get("/staff/sessions")
+async def list_sessions(p=Depends(require_staff)):
+    rid = p["restaurant_id"]
+    sessions = await db.sessions.find({"restaurant_id": rid}, REQ_FIELDS).sort("started_at", -1).to_list(300)
+    ids = [s["id"] for s in sessions]
+    orders = {}
+    async for o in db.requests.find({"restaurant_id": rid, "session_id": {"$in": ids}}, REQ_FIELDS).sort("created_at", 1):
+        orders.setdefault(o["session_id"], []).append(o)
+    return [{**s, "orders": orders.get(s["id"], [])} for s in sessions]
 
 
 @api.post("/staff/requests")
@@ -864,10 +938,18 @@ async def staff_create_request(body: StaffRequestIn, p=Depends(require_staff)):
     table = await db.tables.find_one({"id": body.table_id, "restaurant_id": rid}, NO_ID)
     if not table:
         raise HTTPException(400, "Choose a table of this restaurant.")
-    return await insert_request(rid, table, body, "staff")
+    extra = {}
+    if body.type == "order":
+        session = await db.sessions.find_one({"restaurant_id": rid, "table_id": table["id"], "ended_at": None})
+        if session:
+            picked = [x for x in session["people"] if x["id"] in body.person_ids] if session["mode"] == "person" else []
+            if session["mode"] == "person" and not picked:
+                raise HTTPException(400, "Choose who is ordering.")
+            extra = {"session_id": session["id"], "people": picked}
+    return await insert_request(rid, table, body, "staff", extra)
 
 
-async def insert_request(rid: str, table: dict, body: ServiceRequestIn, source: str):
+async def insert_request(rid: str, table: dict, body: ServiceRequestIn, source: str, extra: dict = None):
     lines, category = [], body.type
     if body.type == "order":
         if not body.items:
@@ -897,7 +979,7 @@ async def insert_request(rid: str, table: dict, body: ServiceRequestIn, source: 
            "waiter_name": waiter["name"] if waiter else "",
            "source": source, "type": body.type, "category": category, "title": title, "items": lines,
            "details": body.details.strip(), "note": body.note.strip(), "status": "pending",
-           "created_at": t, "updated_at": t, "history": [{"status": "pending", "at": t}]}
+           "created_at": t, "updated_at": t, "history": [{"status": "pending", "at": t}], **(extra or {})}
     await db.requests.insert_one({**doc, "expires_at": now() + timedelta(days=HISTORY_KEEP_DAYS)})
     doc.pop("_id", None)
     await hub.broadcast(rid, {"type": "request.created", "request": doc}, table["id"])

@@ -2,7 +2,7 @@ from sqlalchemy import BigInteger, Column, MetaData, Table
 from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = MetaData()
-COLLECTIONS = ["admins", "restaurants", "categories", "menu_items", "tables", "waiters", "requests", "files", "meta"]
+COLLECTIONS = ["admins", "restaurants", "categories", "menu_items", "tables", "waiters", "requests", "files", "meta", "sessions"]
 
 TABLES = {
     name: Table(name, metadata,

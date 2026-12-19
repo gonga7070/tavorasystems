@@ -58,6 +58,11 @@ export default function RestaurantDashboard() {
   const r = data.restaurant;
   const signOut = () => { signOutWithUndo("restaurant"); nav("/restaurant/login"); };
 
+  const turnOff = () => {
+    if (menuTable) restApi.post("/staff/sessions/end", { table_id: menuTable }).catch(() => {});
+    setOff(true);
+  };
+
   if (off) {
     return (
       <div className="min-h-screen glass-scene grid place-items-center px-6" style={{ "--tint": "var(--btn)" }} data-testid="menu-off-screen">
@@ -89,7 +94,7 @@ export default function RestaurantDashboard() {
         <StaffOrder api={restApi} restaurantId={r.id} menu={data.menu} currency={r.currency} tables={data.tables} brand="var(--btn)" reqVersion={reqVersion} onTable={setMenuTable} />
       </main>
       <footer className="max-w-[1500px] mx-auto px-5 sm:px-8 pb-8 flex justify-center items-center gap-6">
-        <LockedSignOut api={restApi} onSignOut={() => setOff(true)} label="Turn off" Icon={Power} testid="menu-off-button"
+        <LockedSignOut api={restApi} onSignOut={turnOff} label="Turn off" Icon={Power} testid="menu-off-button"
           description="Enter the Restaurant ID to turn this menu off." />
         <LockedSignOut api={restApi} onSignOut={signOut} />
       </footer>

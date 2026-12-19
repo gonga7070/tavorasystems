@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useState } from "react";
+import { clock, money, price } from "@/lib/api";
+import { STATUS } from "@/lib/requestMeta";
+import { useInterval } from "@/lib/realtime";
+
+const total = (orders) => orders.filter((o) => o.status !== "cancelled").reduce((s, o) => s + o.items.reduce((x, i) => x + i.price * i.quantity, 0), 0);
+const day = (iso) => new Date(iso).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+
+const Order = ({ o, person, currency }) => {
+  const others = (o.people || []).filter((p) => p.id !== person?.id).map((p) => p.name);
+  return (
+    <div className="text-sm" data-testid={`session-order-${o.id}`}>
+      <div className="flex justify-between gap-2 text-xs opacity-60">
+        <span>{clock(o.created_at)}{others.length > 0 && ` · with ${others.join(", ")}`}</span>
+        <span className={o.status === "cancelled" ? "text-red-600 font-semibold opacity-100" : ""}>{STATUS[o.status]?.label}</span>
+      </div>
+      {o.items.map((i) => (
+        <div key={i.item_id} className={`flex gap-2 ${o.status === "cancelled" ? "line-through opacity-50" : ""}`}>
+          <span className="w-8 shrink-0 font-semibold font-mono-d">{i.quantity}×</span>
+          <span className="flex-1 min-w-0">{i.name}</span>
+          <span className="tabular-nums font-mono-d">{price(i.price * i.quantity, currency)}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const Group = ({ title, orders, person, currency, testid }) => (
+  <div className="border-t border-dashed border-current/20 pt-3 mt-3" data-testid={testid}>
+    <div className="flex justify-between gap-2 font-semibold">
+      <span className="min-w-0 truncate">{title}</span>
+      <span className="tabular-nums">{money(total(orders), currency)}</span>
+    </div>
+    <div className="space-y-2 mt-2">
+      {orders.map((o) => <Order key={o.id} o={o} person={person} currency={currency} />)}
+      {!orders.length && <div className="text-sm opacity-60">No orders yet.</div>}
+    </div>
+  </div>
+);
+
+const SessionCard = ({ s, currency, dark }) => (
+  <div className={`border rounded-lg p-4 shadow-sm ${dark ? "bg-[#1c1d19] text-stone-100 border-white/15" : "bg-white text-[#18181b] border-[#d4d4d8]"}`} data-testid={`session-card-${s.id}`}>
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-xl font-bold">Table {s.table_number}</span>
+      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${s.ended_at ? "opacity-60 border-current/30" : "bg-emerald-100 text-emerald-800 border-emerald-300"}`} data-testid={`session-state-${s.id}`}>{s.ended_at ? "Ended" : "Open"}</span>
+    </div>
+    <div className="text-xs opacity-60 mt-2" data-testid={`session-time-${s.id}`}>
+      Started {day(s.started_at)} {clock(s.started_at)}{s.ended_at && ` · ended ${clock(s.ended_at)}`}
+    </div>
+    <div className="text-sm mt-1" data-testid={`session-people-${s.id}`}>
+      <span className="font-semibold">{s.people.length} {s.people.length === 1 ? "person" : "people"}</span>
+      <span className="opacity-60"> · {s.mode === "person" ? "by person" : "all together"}</span>
+      <div className="opacity-70">{s.people.map((p) => p.name).join(", ")}</div>
+    </div>
+    {s.mode === "person" && s.people.map((p) => (
+      <Group key={p.id} title={p.name} person={p} currency={currency} testid={`session-person-${p.id}`}
+        orders={s.orders.filter((o) => (o.people || []).some((x) => x.id === p.id))} />
+    ))}
+    {(s.mode === "together" || s.orders.some((o) => !(o.people || []).length)) && (
+      <Group title={s.mode === "together" ? "Table orders" : "Whole table"} currency={currency} testid={`session-table-${s.id}`}
+        orders={s.orders.filter((o) => s.mode === "together" || !(o.people || []).length)} />
+    )}
+    <div className="border-t border-current/20 mt-3 pt-3 flex justify-between font-bold">
+      <span>Total</span><span className="tabular-nums" data-testid={`session-total-${s.id}`}>{money(total(s.orders), currency)}</span>
+    </div>
+  </div>
+);
+
+export const Sessions = ({ api, currency, dark }) => {
+  const [rows, setRows] = useState(null);
+  const load = useCallback(async () => {
+    try {
+      setRows((await api.get("/staff/sessions")).data);
+    } catch {
+      // keep the last list on a failed refresh
+    }
+  }, [api]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  useInterval(load, 15000);
+
+  if (!rows) return <div className="text-sm opacity-60 py-10">Loading…</div>;
+  if (!rows.length) return <div className="text-sm opacity-60 py-10" data-testid="sessions-empty">No sessions yet. A session starts when a table menu is turned on.</div>;
+  return (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-start" data-testid="sessions-list">
+      {rows.map((s) => <SessionCard key={s.id} s={s} currency={currency} dark={dark} />)}
+    </div>
+  );
+};

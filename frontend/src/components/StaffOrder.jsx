@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { BellRing, KeyRound } from "lucide-react";
+import { BellRing, KeyRound, Users } from "lucide-react";
+import { SessionDialog } from "./SessionDialog";
 import { errMsg } from "@/lib/api";
 import { TableLockDialog } from "./TableLockDialog";
 import { MenuGrid } from "@/pages/device/MenuGrid";
@@ -14,8 +15,28 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
   const [tableId, setTableIdState] = useState(() => localStorage.getItem(tableKey) || "");
   const [lockOpen, setLockOpen] = useState(false);
   const setTableId = (id) => {
+    if (tableId && tableId !== id) api.post("/staff/sessions/end", { table_id: tableId }).catch(() => {});
     localStorage.setItem(tableKey, id);
     setTableIdState(id);
+  };
+  const [session, setSession] = useState(undefined);
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const [sessionBusy, setSessionBusy] = useState(false);
+  useEffect(() => {
+    setSession(undefined);
+    if (!tableId) return;
+    api.get("/staff/sessions/current", { params: { table_id: tableId } }).then(({ data }) => setSession(data || null)).catch(() => {});
+  }, [api, tableId]);
+  const saveSession = async (call) => {
+    setSessionBusy(true);
+    try {
+      setSession((await call()).data);
+      setPeopleOpen(false);
+    } catch (e) {
+      toast.error(errMsg(e));
+    } finally {
+      setSessionBusy(false);
+    }
   };
   const [cart, setCart] = useState({});
   const [service, setService] = useState(null);
@@ -70,9 +91,9 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
     }
   };
 
-  const sendOrder = async (note) => {
+  const sendOrder = async (note, person_ids = []) => {
     const items = Object.entries(cart).filter(([id, q]) => q > 0 && available.items.some((i) => i.id === id && !i.sold_out)).map(([item_id, quantity]) => ({ item_id, quantity }));
-    if (await send({ type: "order", items, note })) {
+    if (await send({ type: "order", items, note, person_ids })) {
       setCart({});
       return true;
     }
@@ -91,6 +112,12 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
           className="h-11 px-4 rounded-full glass text-sm font-medium flex items-center gap-2">
           <KeyRound className="h-4 w-4" /> {table ? "Change table" : "Set table"}
         </button>
+        {session && (
+          <button onClick={() => setPeopleOpen(true)} data-testid="session-people-button"
+            className="h-11 px-4 rounded-full glass text-sm font-medium flex items-center gap-2">
+            <Users className="h-4 w-4" /> {session.people.length} {session.people.length === 1 ? "person" : "people"}
+          </button>
+        )}
         <button onClick={() => send({ type: "waiter" })} disabled={busy} data-testid="request-waiter-button"
           className="h-11 px-5 rounded-full glass-ink glass-green font-semibold flex items-center gap-2 disabled:opacity-50">
           <BellRing className="h-4 w-4" /> Request waiter
@@ -99,11 +126,15 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
           <MenuGrid menu={available} currency={currency} cart={cart} setCart={setCart} brand={brand} onService={setService} />
         </div>
         <aside className="p-6 lg:pl-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain no-scrollbar" data-testid="orders-scroll">
-          <Cart menu={available} currency={currency} cart={cart} setCart={setCart} onSendOrder={sendOrder} busy={busy} brand={brand} />
+          <Cart menu={available} currency={currency} cart={cart} setCart={setCart} onSendOrder={sendOrder} busy={busy} brand={brand} people={session?.mode === "person" ? session.people : null} />
           <TableWaiting reqs={waiting} currency={currency} onCancel={cancel} />
         </aside>
       </div>
       <ServiceDialog type={service} onClose={() => setService(null)} onSend={send} busy={busy} brand={brand} />
+      <SessionDialog open={!!table && (session === null || peopleOpen)} session={session} tableNumber={table?.number} busy={sessionBusy} brand={brand}
+        onClose={() => setPeopleOpen(false)}
+        onStart={(body) => saveSession(() => api.post("/staff/sessions", { ...body, table_id: tableId }))}
+        onSave={(body) => saveSession(() => api.put(`/staff/sessions/${session.id}`, body))} />
       <TableLockDialog open={lockOpen} onOpenChange={setLockOpen} api={api} tables={tables} current={tableId} onPicked={setTableId} />
     </div>
   );

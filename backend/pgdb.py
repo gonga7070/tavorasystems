@@ -211,6 +211,7 @@ db = Database()
 async def purge_expired():
     async with get_engine().begin() as c:
         await c.execute(text("DELETE FROM requests WHERE doc->>'expires_at' < :now"), {"now": datetime.now(timezone.utc).isoformat()})
+        await c.execute(text("DELETE FROM sessions WHERE doc->>'expires_at' < :now"), {"now": datetime.now(timezone.utc).isoformat()})
 
 
 async def close_db():

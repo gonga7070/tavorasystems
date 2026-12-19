@@ -56,6 +56,7 @@ export const RequestCard = ({ req, waiter, onStatus, onKeep, dark, currency }) =
         <span>{bill ? "Bill request" : meta.label}{req.source === "staff" && " · staff"}</span>
         <span>{minutesAgo(req.created_at)}</span>
       </div>
+      {req.people?.length > 0 && <div className="text-sm font-semibold mt-2" data-testid={`request-people-${req.id}`}>For {req.people.map((p) => p.name).join(", ")}</div>}
       <Dash />
       <div className="space-y-1" data-testid={`request-title-${req.id}`}><Lines req={req} currency={currency} /></div>
       {req.items?.length > 0 && req.details && <div className="text-sm mt-1">{req.details}</div>}

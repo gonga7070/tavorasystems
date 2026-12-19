@@ -6,6 +6,7 @@ import { deskApi as restApi, clearToken, getToken, signOut, errMsg } from "@/lib
 import { toast } from "sonner";
 import { useInterval } from "@/lib/realtime";
 import { RequestBoard } from "@/components/RequestBoard";
+import { Sessions } from "@/components/Sessions";
 import { StaffMenu } from "@/components/StaffMenu";
 import { WaiterTables } from "@/components/WaiterTables";
 import { OrderHistory } from "@/components/OrderHistory";
@@ -85,7 +86,7 @@ export default function OrderDesk() {
       <main className="p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-3 sm:gap-5 mb-5">
           <div className={`flex gap-1 p-1 rounded-full border border-[var(--line)] w-fit ${theme === "dark" ? "bg-black/30" : "bg-[#ececee]"}`}>
-            {[["orders", "Orders"], ["menu", "Menu"], ["tables", "Tables"]].map(([k, l]) => (
+            {[["orders", "Orders"], ["sessions", "Sessions"], ["menu", "Menu"], ["tables", "Tables"]].map(([k, l]) => (
               <button key={k} onClick={() => setView(k)} data-testid={`desk-view-${k}`}
                 className={`h-10 px-4 sm:px-6 rounded-full text-sm font-semibold transition-colors ${view === k ? (theme === "dark" ? "bg-[#3a3a40] text-white ring-1 ring-white/10" : "bg-white text-[#18181b] ring-1 ring-black/10") : (theme === "dark" ? "text-stone-400 hover:text-white" : "text-[var(--muted)] hover:text-[#18181b]")}`}>{l}</button>
             ))}
@@ -95,6 +96,7 @@ export default function OrderDesk() {
         <div className={view === "orders" ? "" : "hidden"}>
           <RequestBoard api={restApi} kind="desk" tables={data.tables} currency={r.currency} waiters={data.waiters} waiterByTable={waiterByTable} dark={theme === "dark"} onAuthLost={load} onMenuUpdated={load} />
         </div>
+        {view === "sessions" && <Sessions api={restApi} currency={r.currency} dark={theme === "dark"} />}
         {view === "menu" && <StaffMenu api={restApi} menu={data.menu} currency={r.currency} onChanged={load} dark={theme === "dark"} menuTheme={r.menu_theme || "light"} />}
         {view === "tables" && <WaiterTables api={restApi} waiters={data.waiters} tables={data.tables} activeIds={data.active_table_ids} onChanged={load} dark={theme === "dark"} />}
       </main>
