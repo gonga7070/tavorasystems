@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { toast } from "sonner";
 import { BellRing, KeyRound, Users } from "lucide-react";
 import { SessionDialog } from "./SessionDialog";
@@ -23,7 +23,12 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
   const [session, setSession] = useState(undefined);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [sessionBusy, setSessionBusy] = useState(false);
+  const keepSession = useRef(false);
   useEffect(() => {
+    if (keepSession.current) {
+      keepSession.current = false;
+      return;
+    }
     setSession(undefined);
     if (!tableId) return;
     api.get("/staff/sessions/current", { params: { table_id: tableId } }).then(({ data }) => setSession(data || null)).catch(() => {});
@@ -134,7 +139,15 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
       <ServiceDialog type={service} onClose={() => setService(null)} onSend={send} busy={busy} brand={brand} />
       <SessionDialog open={!!table && (session === null || peopleOpen)} session={session} tableNumber={table?.number} busy={sessionBusy} brand={brand}
         onClose={() => setPeopleOpen(false)}
-        onStart={(body) => saveSession(() => api.post("/staff/sessions", { ...body, table_id: tableId }), true)}
+        tables={tables} tableId={tableId}
+        onStart={(body) => saveSession(async () => {
+          const res = await api.post("/staff/sessions", body);
+          if (body.table_id !== tableId) {
+            keepSession.current = true;
+            setTableId(body.table_id);
+          }
+          return res;
+        }, true)}
         onSave={(body) => saveSession(() => api.put(`/staff/sessions/${session.id}`, body))} />
       <TableLockDialog open={lockOpen} onOpenChange={setLockOpen} api={api} tables={tables} current={tableId} onPicked={setTableId} />
     </div>

@@ -14,7 +14,8 @@ const ModePick = ({ mode, setMode }) => (
   </div>
 );
 
-export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, onStart, onSave, onClose, allowRemove = false, onEditOrders = null }) => {
+export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, onStart, onSave, onClose, allowRemove = false, onEditOrders = null, tables = [], tableId = "" }) => {
+  const [tableAt, setTableAt] = useState(0);
   const [session, setSession] = useState(live);
   const [count, setCount] = useState(2);
   const [mode, setMode] = useState("person");
@@ -26,6 +27,8 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
     setMode(live?.mode || "person");
     setPeople(live?.people || []);
     setCount(2);
+    setTableAt(Math.max(0, tables.findIndex((t) => t.id === tableId)));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, live]);
   const rename = (idx, name) => setPeople(people.map((p, i) => (i === idx ? { ...p, name: name.slice(0, 40) } : p)));
   const valid = people.every((p) => p.name.trim());
@@ -35,13 +38,20 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
       <DialogContent className="kiosk sm:max-w-md rounded-3xl p-7 max-h-[90vh] overflow-y-auto" style={{ "--tint": brand }} data-testid="session-dialog"
         onInteractOutside={(e) => !session && e.preventDefault()} onEscapeKeyDown={(e) => !session && e.preventDefault()}>
         <DialogHeader>
-          <DialogTitle className="text-3xl font-semibold">{session ? "People at this table" : `Table ${tableNumber}`}</DialogTitle>
+          <DialogTitle className="text-3xl font-semibold">{session ? "People at this table" : `Table ${tables[tableAt]?.number ?? tableNumber}`}</DialogTitle>
           <DialogDescription>{session ? "Rename people, add someone, or change how the table orders." : "How many people are at the table, and how will they order?"}</DialogDescription>
         </DialogHeader>
+        {!session && tables.length > 1 && (
+          <div className="flex items-center justify-center gap-6 py-2" data-testid="session-table">
+            <button type="button" onClick={() => setTableAt(Math.max(0, tableAt - 1))} className="h-14 w-14 rounded-full glass grid place-items-center" aria-label="Previous table" data-testid="session-table-minus"><Minus className="h-5 w-5" /></button>
+            <span className="w-24 text-center"><span className="block text-xs opacity-60">Table</span><span className="text-5xl font-semibold tabular-nums" data-testid="session-table-number">{tables[tableAt]?.number}</span></span>
+            <button type="button" onClick={() => setTableAt(Math.min(tables.length - 1, tableAt + 1))} className="h-14 w-14 rounded-full glass grid place-items-center" aria-label="Next table" data-testid="session-table-plus"><Plus className="h-5 w-5" /></button>
+          </div>
+        )}
         {!session && (
           <div className="flex items-center justify-center gap-6 py-2">
             <button type="button" onClick={() => setCount(Math.max(1, count - 1))} className="h-14 w-14 rounded-full glass grid place-items-center" aria-label="Fewer people" data-testid="session-count-minus"><Minus className="h-5 w-5" /></button>
-            <span className="text-5xl font-semibold tabular-nums w-16 text-center" data-testid="session-count">{count}</span>
+            <span className="w-24 text-center"><span className="block text-xs opacity-60">People</span><span className="text-5xl font-semibold tabular-nums" data-testid="session-count">{count}</span></span>
             <button type="button" onClick={() => setCount(Math.min(30, count + 1))} className="h-14 w-14 rounded-full glass grid place-items-center" aria-label="More people" data-testid="session-count-plus"><Plus className="h-5 w-5" /></button>
           </div>
         )}
@@ -68,7 +78,7 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
         <div className={`grid gap-3 mt-2 ${session ? "grid-cols-[1fr_2fr]" : ""}`}>
           {session && <button type="button" onClick={onClose} className="h-14 rounded-2xl glass font-semibold" data-testid="session-cancel">Back</button>}
           <button type="button" disabled={busy || (session && !valid)} data-testid="session-submit"
-            onClick={() => (session ? onSave({ mode, people: people.map((p) => ({ id: p.id, name: p.name.trim() })) }) : onStart({ mode, people_count: count }))}
+            onClick={() => (session ? onSave({ mode, people: people.map((p) => ({ id: p.id, name: p.name.trim() })) }) : onStart({ mode, people_count: count, table_id: tables[tableAt]?.id || tableId }))}
             className="h-14 rounded-2xl glass-tint text-lg font-semibold disabled:opacity-50">Save</button>
         </div>
       </DialogContent>
