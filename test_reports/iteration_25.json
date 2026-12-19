@@ -1,0 +1,40 @@
+{
+  "summary": "End-to-end frontend test of the new 'table sessions' feature on preview. Created TEST_Sessions (ID 975370) with 3 tables + Burger/Soup dishes, exercised the full flow, and deleted it. All critical sub-features pass. Owner password left unchanged. No source files modified.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "verified": [
+    "Setup: owner /admin/login (Gonzo_Admin) created TEST_Sessions with 3 tables + Starters/Food category, added Burger (CA$10) and Soup (CA$5)",
+    "Menu login + change-table-button -> table-lock-dialog -> pick-table-1 -> session-dialog appears titled 'Table 1', non-dismissible via Escape or outside click",
+    "session-count-plus increments 2->3; session-mode-person aria-pressed=true by default; session-submit starts session; session-people-button shows '3 people'",
+    "Rename Person 1 -> Ana, Add person -> Ben, Save -> button reads '4 people'; reopen shows persisted names (Ana, Person 2, Person 3, Ben)",
+    "Session persists across menu reload (new browser context): same '4 people' button, no session dialog",
+    "send-order-button opens receipt with order-who chips; order-receipt-request-button disabled until a chip is picked; picking Ana+Ben sends order",
+    "Second order: single-person pick (Person 2) with Soup; Request waiter call sent",
+    "Dashboard: card 'For Ana, Ben' and card 'For Person 2' render via request-people-<id>; waiter-call card has no 'For' line",
+    "Scope tabs = Waiting, Pending, Delivered only (no Cancelled); scope-cancelled testid does not exist",
+    "Desk mode switch order: Orders, Sessions, Menu, Tables (desk-view-* in that order)",
+    "Sessions view: card with Table 1 Open, 'Started Sat, Dec 19 03:44 PM', '4 people · by person', 'Ana, Person 2, Person 3, Ben'. Shared Burger order appears under both Ana ('with Ben') and Ben ('with Ana'), Person 3 shows 'No orders yet.', session Total CA$15 (shared counted once). Waiter call not listed.",
+    "Cancel flow: menu 'Request to cancel' -> 'Yes, request cancel' -> dashboard cancel-approve -> sessions shows 'Cancelled' and session Total drops to CA$5 (burger excluded)",
+    "menu-off-button with Restaurant ID -> menu-off-screen 'Menu is off'; dashboard sessions shows 'Ended' with end time",
+    "menu-activate-button re-opens session-dialog; starting with 2 people / all together -> order receipt has no order-who (who-is-ordering hidden); new session card '2 people · all together · Table orders', old ended session still listed",
+    "change-table-button to Table 2 -> session-dialog appears for new table, previous session ends; dashboard shows 3 cards total",
+    "Dark/light theme toggle on Dashboard (desk-theme-toggle): Sessions cards remain readable (dark: bg #1c1d19 text stone-100)",
+    "Tablet 1180x820 and desktop 1920x1080 viewports: no horizontal overflow (scrollWidth-clientWidth = 0) on Sessions view",
+    "No JS console errors or page errors observed throughout the run",
+    "CLEANUP: TEST_Sessions deleted via Profile tab -> Delete -> ID 975370. Only Charlie's (142818) and Maison Demo (000000) remain."
+  ],
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "SessionDialog correctly blocks dismissal via onInteractOutside/onEscapeKeyDown when session is null (start flow).",
+    "Sessions.jsx computes the session Total correctly (shared orders counted once at the session level; per-person groups still show the full order). Good UX.",
+    "Minor: MenuTab.jsx 'Add item' creation flow may silently double-submit if clicked while a save is still in flight (observed one accidental duplicate 'Soup' during setup when a toast overlay was present). Consider disabling the Add item button briefly after saving, or debouncing the dialog's save. Non-blocking."
+  ],
+  "updated_files": [],
+  "success_rate": {"frontend": "100% (all tested sub-features pass)"},
+  "test_credentials": "Owner /admin/login: Gonzo_Admin. TEST_Sessions used during test: 975370 / m4bp3cnc6j (deleted at end).",
+  "seed_data_creation": "Created TEST_Sessions restaurant with 3 tables, Starters category, Burger $10 and Soup $5 (plus an accidental duplicate Soup). Deleted the restaurant at the end of the run; nothing remains.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "To test the Sessions feature end-to-end, create TEST_Sessions from /admin/login (Gonzo_Admin) and delete it at the end. In each playwright call you must re-login because the context is fresh; the backend session persists so re-picking the same table skips the session dialog and shows the people button. Cancel confirm text on the menu is 'Yes, request cancel' (not 'Yes, cancel'). Setting a table requires clicking change-table-button (not auto-opened). dashboard.screenshot does not accept quality for png; use jpg path or omit."
+}
