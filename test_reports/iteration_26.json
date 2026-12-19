@@ -1,0 +1,34 @@
+{
+  "summary": "Verified the new 'Menu session dialog' flow on preview: button reads 'Save', and after saving the people count the naming screen (People at this table) opens automatically in the same dialog — with no Restaurant ID prompt in between. Also validated the Dashboard > Sessions All/Active/Inactive filter and the light-green strip on undelivered orders (removed after Delivered). Used TEST_Names (971956 / bwygfzqjgc) with 2 tables + Starters category + Burger CA$10. Cleaned up at the end; only Charlie's (142818) and Maison Demo (000000) remain. No source files modified. No JS console errors observed (only one expected 400 when submitting a wrong Restaurant ID in the staff lock).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "verified": [
+    "Setup: owner /admin/login (Gonzo_Admin) created TEST_Names with 2 tables + preset categories; added Burger CA$10 to Starters (food kind).",
+    "Menu login, change-table-button -> table-lock-dialog -> pick-table-1 -> session-dialog titled 'Table 1' with session-count=3 (after +); session-submit reads exactly 'Save'.",
+    "Clicking Save: WITHOUT further click, the same session-dialog switches title to 'People at this table' with session-person-0..2 ('Person 1/2/3'), session-add-person, session-mode-person/together, session-cancel (Back) and session-submit. signout-lock-dialog NOT shown.",
+    "Rename Person 1 -> Ana, Save: dialog closes; session-people-button shows '3 people'.",
+    "menu-off-button -> signout-lock-dialog -> correct ID -> menu-off-screen; menu-activate-button -> counter session-dialog -> Save -> naming shown automatically (3 default names, no ID prompt).",
+    "Press Back on naming screen: dialog closes; session persists (people button shows count).",
+    "Pressing session-people-button opens signout-lock-dialog ('Staff only') first. Wrong Restaurant ID is refused (dialog stays open). Correct ID opens the naming screen AND closes the ID dialog.",
+    "Ordering by person still shows 'Who is ordering?' (order-who) with the saved names ['Ana', 'Person 2']; picking Ana enables the Request button; order sent successfully.",
+    "Dashboard /desk -> Sessions: sessions-filter-all / sessions-filter-active / sessions-filter-inactive buttons present. Active view shows only Open sessions; Inactive shows only Ended; All equals the sum.",
+    "Undelivered order in an Open session renders with bg-emerald-100/text-emerald-950 (light green strip). After marking Delivered on Orders view (complete-<id>), returning to Sessions shows the same order without the green classes.",
+    "Browser console: no errors during the Menu/Dashboard flows (one 400 was the expected 'wrong restaurant code' rejection).",
+    "CLEANUP: TEST_Names (971956) deleted via Profile & account -> Delete restaurant. Only Charlie's (142818) and Maison Demo (000000) remain."
+  ],
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "SessionDialog correctly reuses the same open Dialog for the 'count' and 'naming' steps (state flip via setSession(data) in saveSession), so no second-click/second-prompt is needed — exactly the requested behaviour.",
+    "SessionDialog button always labelled 'Save' (never 'Start'), matching the user request.",
+    "LockedSignOut reused for session-people-button correctly gates the naming screen behind the Restaurant ID; the same prompt is skipped on the staff-controlled Save path, which is the intended differentiation.",
+    "Sessions.jsx Order row conditionally applies bg-emerald-100 only for undelivered statuses ('pending','accepted','in_progress'), so the strip disappears automatically as soon as status flips to 'completed'. Good."
+  ],
+  "updated_files": [],
+  "success_rate": {"frontend": "100% (all requested sub-features pass)"},
+  "test_credentials": "Owner /admin/login: Gonzo_Admin. TEST_Names used during test: 971956 / bwygfzqjgc (deleted at end).",
+  "seed_data_creation": "Created TEST_Names restaurant with 2 tables, Starters/Mains/Desserts/Soft drinks/Hot drinks preset categories, and Burger CA$10. Deleted at end of run; nothing remains.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The session-dialog is a single Dialog whose body flips between 'count' (when session==null) and 'naming' (after saveSession sets session). session-submit text is constant 'Save'. To open the naming later, press session-people-button and submit Restaurant ID in signout-lock-dialog. Undelivered-order detection is via CSS class 'bg-emerald-100' on [data-testid^=\"session-order-\"]. Tables: Starters is a preset 'food' category so creating a dedicated 'Food' category isn't required to satisfy the ask. Preview DB is shared with LIVE; always create TEST_<name> and delete it at the end."
+}

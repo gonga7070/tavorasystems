@@ -127,7 +127,7 @@ export const StaffOrder = ({ api, restaurantId, menu, currency, tables, brand, r
           <MenuGrid menu={available} currency={currency} cart={cart} setCart={setCart} brand={brand} onService={setService} />
         </div>
         <aside className="p-6 lg:pl-0 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain no-scrollbar" data-testid="orders-scroll">
-          <Cart menu={available} currency={currency} cart={cart} setCart={setCart} onSendOrder={sendOrder} busy={busy} brand={brand} people={session?.mode === "person" ? session.people : null} />
+          <Cart menu={available} currency={currency} cart={cart} setCart={setCart} onSendOrder={sendOrder} busy={busy} brand={brand} people={session?.mode === "person" && session.people.some((x) => !/^Person \d+$/.test(x.name)) ? session.people : null} />
           <TableWaiting reqs={waiting} currency={currency} onCancel={cancel} />
         </aside>
       </div>

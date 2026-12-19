@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 import secrets
 import logging
@@ -943,7 +944,8 @@ async def staff_create_request(body: StaffRequestIn, p=Depends(require_staff)):
         session = await db.sessions.find_one({"restaurant_id": rid, "table_id": table["id"], "ended_at": None})
         if session:
             picked = [x for x in session["people"] if x["id"] in body.person_ids] if session["mode"] == "person" else []
-            if session["mode"] == "person" and not picked:
+            named = any(not re.fullmatch(r"Person \d+", x["name"]) for x in session["people"])
+            if session["mode"] == "person" and named and not picked:
                 raise HTTPException(400, "Choose who is ordering.")
             extra = {"session_id": session["id"], "people": picked}
     return await insert_request(rid, table, body, "staff", extra)
