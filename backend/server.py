@@ -903,10 +903,15 @@ async def start_session(body: SessionIn, p=Depends(require_staff)):
 @api.put("/staff/sessions/{sid}")
 async def update_session(sid: str, body: SessionUpdateIn, p=Depends(require_staff)):
     rid = p["restaurant_id"]
-    if not await db.sessions.find_one({"id": sid, "restaurant_id": rid, "ended_at": None}):
+    if not await db.sessions.find_one({"id": sid, "restaurant_id": rid}):
         raise HTTPException(404, "Session not found")
     people = [{"id": x.id or new_id(), "name": x.name.strip()} for x in body.people]
     await db.sessions.update_one({"id": sid}, {"$set": {"mode": body.mode, "people": people}})
+    names = {x["id"]: x["name"] for x in people}
+    async for o in db.requests.find({"restaurant_id": rid, "session_id": sid}, {"id": 1, "people": 1}):
+        renamed = [{**x, "name": names.get(x["id"], x["name"])} for x in o.get("people") or []]
+        if renamed != (o.get("people") or []):
+            await db.requests.update_one({"id": o["id"]}, {"$set": {"people": renamed}})
     await hub.broadcast(rid, {"type": "session.updated"})
     return await db.sessions.find_one({"id": sid}, REQ_FIELDS)
 

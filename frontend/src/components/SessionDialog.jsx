@@ -13,7 +13,7 @@ const ModePick = ({ mode, setMode }) => (
   </div>
 );
 
-export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, onStart, onSave, onClose }) => {
+export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, onStart, onSave, onClose, allowRemove = false }) => {
   const [session, setSession] = useState(live);
   const [count, setCount] = useState(2);
   const [mode, setMode] = useState("person");
@@ -49,7 +49,7 @@ export const SessionDialog = ({ open, session: live, tableNumber, busy, brand, o
               <div key={p.id || `new-${i}`} className="flex gap-2">
                 <input value={p.name} onChange={(e) => rename(i, e.target.value)} autoComplete="off" data-testid={`session-person-${i}`}
                   className="flex-1 min-w-0 h-12 rounded-xl glass px-4 outline-none focus:ring-2 focus:ring-[color:var(--tint)]/40" />
-                {!p.id && (
+                {(!p.id || (allowRemove && people.length > 1)) && (
                   <button type="button" onClick={() => setPeople(people.filter((_, x) => x !== i))} aria-label="Remove" className="h-12 w-12 rounded-xl glass grid place-items-center" data-testid={`session-person-remove-${i}`}><X className="h-4 w-4" /></button>
                 )}
               </div>
