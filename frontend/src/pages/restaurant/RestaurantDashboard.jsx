@@ -56,7 +56,11 @@ export default function RestaurantDashboard() {
 
   if (!data) return <div className="min-h-screen grid place-items-center text-[var(--muted)]">Loading…</div>;
   const r = data.restaurant;
-  const signOut = () => { signOutWithUndo("restaurant"); nav("/restaurant/login"); };
+  const signOut = async () => {
+    if (menuTable && !off) await restApi.post("/staff/sessions/end", { table_id: menuTable }).catch(() => {});
+    signOutWithUndo("restaurant");
+    nav("/restaurant/login");
+  };
 
   const turnOff = () => {
     if (menuTable) restApi.post("/staff/sessions/end", { table_id: menuTable }).catch(() => {});
